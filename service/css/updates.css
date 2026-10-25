@@ -193,3 +193,10 @@ td.c.na   { color: #ddd5cb; font-weight: 400; }
 .rc-table tr.lastrow th, .rc-table tr.lastrow td { font-size: 10px; font-weight: 400; color: #8a96a3; }
 .rc-table td.lc.old { color: #b85c00; font-weight: 600; }
 .rc-since { color: #8a96a3; font-size: 11px; }
+
+/* Name first: the form is locked until a name is picked */
+.up-locked { opacity: 0.4; pointer-events: none; user-select: none; }
+.up-name-hint { color: var(--alert); font-size: 0.78rem; margin-top: 0.35rem; }
+
+/* Ask Lucid reminder */
+.up-lucid { background: #eaf4f1; border-left: 3px solid var(--green, #006b5b); border-radius: 8px; padding: 0.6rem 0.85rem; font-size: 0.85rem; line-height: 1.5; margin: 0 0 1rem; }

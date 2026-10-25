@@ -9,7 +9,7 @@
 // and the Equipment tab of the water tool — hosts don't re-enter it here.
 // Equipment status carries over from the last check until someone
 // re-checks it. Water chemistry is today's test only.
-// Other equipment (card reader, slushie machine…) and restock are open
+// Other equipment (card reader, dishwasher…) and restock are open
 // lists that carry over until someone marks them fixed / restocked.
 //
 // Data: everything → water-testing script (WATER_URL). Incidents go to a
@@ -81,9 +81,20 @@ async function fetchCtx() {
   return c;
 }
 
+// Nothing on this page can be edited or saved until a name is picked.
+function applyNameLock() {
+  const locked = !state.staff;
+  ['update-form', 'ann-edit-btn', 'ann-edit'].forEach(function(id) {
+    const el = $(id); if (!el) return;
+    el.classList.toggle('up-locked', locked); el.inert = locked;
+  });
+  $('staff-hint').style.display = locked ? '' : 'none';
+  $('staff').classList.toggle('invalid', locked);
+}
+
 async function load() {
   $('staff').innerHTML = '<option value="">— select —</option>' + STAFF.map(s => '<option>' + esc(s) + '</option>').join('');
-  $('staff').onchange = function() { state.staff = this.value; this.classList.remove('invalid'); saveDraft(); };
+  $('staff').onchange = function() { state.staff = this.value; this.classList.remove('invalid'); saveDraft(); applyNameLock(); };
   $('notes').oninput = function() { state.notes = this.value; saveDraft(); renderNotesTools(); };
   try {
     ctx = await fetchCtx();
@@ -106,6 +117,8 @@ async function load() {
     }
   }
   $('staff').value = state.staff || '';
+  if ($('staff').value !== (state.staff || '')) state.staff = '';   // name no longer on the list
+  applyNameLock();
   $('notes').value = state.notes || '';
   $('hdr-date').textContent = prettyDate(today);
   renderAll();
@@ -135,7 +148,15 @@ function startOver() {
 
 function renderAll() {
   renderSavedInfo(); renderAnnouncements(); renderPoolTable(); renderCounts(); renderSales();
-  renderOpen('fix'); renderOpen('restock'); renderNotesTools(); renderIncidents(); renderHistory();
+  renderOpen('fix'); renderOpen('restock'); renderNotesTools(); renderIncidents(); renderHistory(); renderLucid();
+}
+
+// Lucid's longer-term work that's overdue or coming up — a nudge to check in with them.
+function renderLucid() {
+  const box = $('lucid-box'); if (!box) return;
+  const L = (ctx && ctx.lucid) || [];
+  box.style.display = L.length ? '' : 'none';
+  box.innerHTML = L.length ? '<strong>Ask Lucid about:</strong> ' + L.map(x => esc(x.name) + ' (' + esc(x.status) + ')').join(', ') : '';
 }
 
 function renderSavedInfo() {
@@ -163,7 +184,7 @@ function editAnnouncements() {
 }
 async function saveAnnouncements() {
   const status = $('ann-status');
-  if (!state.staff) { status.textContent = 'Select your name (under Today\'s update) first.'; status.className = 'submit-note err'; return; }
+  if (!state.staff) { status.textContent = 'Select your name at the top first.'; status.className = 'submit-note err'; return; }
   const text = $('ann-text').value.split('\n').map(s => s.trim()).filter(Boolean).join('\n');
   status.textContent = 'Saving…'; status.className = 'submit-note';
   const post = async () => (await fetch(WATER_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' },

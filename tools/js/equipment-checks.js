@@ -30,7 +30,10 @@ function POOL_EQUIP_PICKS(pool) {
              'Stenner pump (chlorine)', 'Stenner pump (acid)', 'Chlorine feed line', 'Acid feed line']);
 }
 
-const LUCID_NOTE = '<span class="eq-lucid-note">Lucid does this — hosts don\'t. Log it here once Lucid confirms it\'s done.</span> ';
+// Lucid's items live on the Lucid tab (Weekly Parameters panel), hosts
+// only see Daily and Weekly here.
+const LUCID_NOTE = '';
+function equipIsLucid(sec) { return sec.items.every(function(it) { return (it.who || sec.who) === 'Lucid'; }); }
 
 const EQUIP_SCHEDULE = [
   { key:'Daily', days:1, who:'Host', title:'Daily — opening round', items:[
@@ -116,8 +119,14 @@ function equipFilterNote(pool, psi) {
 // ─── RENDER ────────────────────────────────────────────────────
 function equipRender() {
   const wrap = document.getElementById('equip-sections');
-  if (!wrap) return;
-  wrap.innerHTML = EQUIP_SCHEDULE.map(function(sec, si) {
+  const luc  = document.getElementById('lucid-sections');
+  if (wrap) wrap.innerHTML = EQUIP_SCHEDULE.map(function(sec, si) { return equipIsLucid(sec) ? '' : equipSectionHtml(sec, si); }).join('');
+  if (luc)  luc.innerHTML  = EQUIP_SCHEDULE.map(function(sec, si) { return equipIsLucid(sec) ? equipSectionHtml(sec, si) : ''; }).join('');
+}
+
+function equipSectionHtml(sec, si) {
+  {
+    const lucid = equipIsLucid(sec);
     const items = sec.items.map(function(it) {
       const pools = it.perPool ? EQUIP_POOLS : [''];
       const rows = pools.map(function(pool) {
@@ -146,8 +155,8 @@ function equipRender() {
             '<button class="eq-btn ok' + (s.result === okLabel ? ' on' : '') + '" onclick="equipSetRes(\'' + k + '\',\'' + okLabel + '\')">' + okLabel + '</button>' +
             '<button class="eq-btn issue' + (s.result === 'Issue' ? ' on' : '') + '" onclick="equipSetRes(\'' + k + '\',\'Issue\')">Issue</button>' +
           '</div>' + picks + fnote +
-          (s.result === 'Issue'
-            ? '<input class="eq-note" placeholder="What\'s wrong? (required)" value="' + (s.notes || '').replace(/"/g,'&quot;') + '" oninput="equipSetNote(\'' + k + '\',this.value)">'
+          (s.result === 'Issue' || (lucid && s.result)
+            ? '<input class="eq-note" placeholder="' + (s.result === 'Issue' ? 'What\'s wrong? (required)' : 'What was done? (optional)') + '" value="' + (s.notes || '').replace(/"/g,'&quot;') + '" oninput="equipSetNote(\'' + k + '\',this.value)">'
             : '') +
         '</div>';
       }).join('');
@@ -166,7 +175,7 @@ function equipRender() {
       '<div class="eq-save-row"><span class="eq-save-status" id="eq-status-' + si + '"></span>' +
         '<button class="save-btn" id="eq-save-' + si + '" onclick="equipSave(' + si + ')">Save ' + sec.key.toLowerCase() + ' checks</button></div>' +
     '</div>';
-  }).join('');
+  }
 }
 
 function equipRenderHowto() {
@@ -275,6 +284,10 @@ function equipStaff() {
   const b = document.getElementById('session-staff');
   return (a && a.value) || (b && b.value) || '';
 }
+
+// Nothing on this tab can be recorded until a name is picked: the checks
+// and controller settings are greyed out and can't be tapped or focused.
+function equipApplyLock() { if (typeof applyNameLocks === "function") applyNameLocks(); }
 
 // ─── SAVE ──────────────────────────────────────────────────────
 async function equipSave(si) {
@@ -506,9 +519,11 @@ async function equipSaveSettings(pid) {
 }
 
 // ══════ REMINDERS ═════════════════════════════════════════════
-// Weekly (and any longer-interval host) checks that are due pop up once a
-// day when the tool opens, and stay as a banner on Log Results until done.
-// Everything due — including Lucid's items — goes into the daily email.
+// Host checks (Daily, Weekly) that are due show as a banner on the Log tab
+// until they're logged. Daily checks reset each day. After a pool test is
+// saved, a popup asks the host to do them now or later; "Remind me later"
+// holds until a different host saves (or the next day). Lucid's items never
+// prompt hosts — they show on the Lucid tab and the Daily Update instead.
 
 function equipDueItems(includeLucid) {
   const out = [];
@@ -535,35 +550,36 @@ function equipDueItems(includeLucid) {
 
 function equipDueLabel(x) {
   const n = x.of > 1 ? ' (' + x.due + ' of ' + x.of + ' pools)' : '';
-  const tag = x.overdue ? 'overdue' : x.never === x.due ? 'not logged yet' : 'due';
-  return x.freq + ' — ' + x.name + n + ' · ' + tag + (x.lucid ? ' · Lucid' : '');
-}
-
-// Plain-text list for the daily email.
-function equipDueSummary() {
-  if (!_equipToday) return [];
-  return equipDueItems(true).map(equipDueLabel);
+  return x.name + n + (x.overdue ? ' · overdue' : '');
 }
 
 function equipReminders() {
   if (!_equipToday) return;
-  const due = equipDueItems(false).filter(x => x.days > 1);   // weekly+ host checks
+  const due = equipDueItems(false);
   const banner = document.getElementById('equip-due-banner');
-  if (banner) {
-    banner.style.display = due.length ? 'flex' : 'none';
-    const t = banner.querySelector('.equip-due-text');
-    if (t) t.innerHTML = '<strong>' + (due.length === 1 ? '1 check is' : due.length + ' checks are') + ' due:</strong> ' +
-      due.map(x => x.name).join(', ') + '.';
-  }
-  if (!due.length) return;
-  let seen = '';
-  try { seen = localStorage.getItem('flux-equip-reminder') || ''; } catch (e) {}
-  if (seen === _equipToday) return;
-  try { localStorage.setItem('flux-equip-reminder', _equipToday); } catch (e) {}
-  equipShowReminderModal(due);
+  if (!banner) return;
+  banner.style.display = due.length ? 'flex' : 'none';
+  const t = banner.querySelector('.equip-due-text');
+  if (!t || !due.length) return;
+  const groups = {};
+  due.forEach(function(x) { (groups[x.freq] = groups[x.freq] || []).push(equipDueLabel(x)); });
+  t.innerHTML = Object.keys(groups).map(function(f) {
+    return '<strong>' + f + ' checks not done yet:</strong> ' + groups[f].join(', ') + '.';
+  }).join('<br>');
 }
 
-function equipShowReminderModal(due) {
+// Called after a pool test saves.
+function equipNudge(staff) {
+  if (!_equipToday) return;
+  const due = equipDueItems(false);
+  if (!due.length) return;
+  let snooze = '';
+  try { snooze = localStorage.getItem('flux-equip-snooze') || ''; } catch (e) {}
+  if (snooze === _equipToday + '|' + (staff || '')) return;
+  equipShowReminderModal(due, staff);
+}
+
+function equipShowReminderModal(due, staff) {
   const old = document.getElementById('equip-reminder-modal');
   if (old) old.remove();
   const m = document.createElement('div');
@@ -571,16 +587,19 @@ function equipShowReminderModal(due) {
   m.className = 'eq-modal-backdrop';
   m.innerHTML =
     '<div class="eq-modal" role="dialog" aria-modal="true" aria-labelledby="eq-modal-title">' +
-      '<div class="eq-modal-title" id="eq-modal-title">🔧 Equipment checks due</div>' +
-      '<ul class="eq-modal-list">' + due.map(x => '<li class="' + (x.overdue ? 'over' : '') + '">' + equipDueLabel(x) + '</li>').join('') + '</ul>' +
-      '<div class="eq-modal-note">Takes a few minutes on the Equipment tab. You\'ll also see a reminder on Log Results until they\'re done.</div>' +
+      '<div class="eq-modal-title" id="eq-modal-title">🔧 Equipment checks not done yet</div>' +
+      '<ul class="eq-modal-list">' + due.map(x => '<li class="' + (x.overdue ? 'over' : '') + '">' + x.freq + ' — ' + equipDueLabel(x) + '</li>').join('') + '</ul>' +
+      '<div class="eq-modal-note">They take a few minutes on the Equipment tab.</div>' +
       '<div class="eq-modal-btns">' +
-        '<button class="eq-btn" onclick="equipCloseReminder()">Later</button>' +
+        '<button class="eq-btn" id="eq-remind-later">Remind me later</button>' +
         '<button class="save-btn" onclick="equipCloseReminder(); switchTab(\'equipment\')">Do them now →</button>' +
       '</div>' +
     '</div>';
-  m.addEventListener('click', function(e) { if (e.target === m) equipCloseReminder(); });
   document.body.appendChild(m);
+  document.getElementById('eq-remind-later').addEventListener('click', function() {
+    try { localStorage.setItem('flux-equip-snooze', _equipToday + '|' + (staff || '')); } catch (e) {}
+    equipCloseReminder();
+  });
 }
 function equipCloseReminder() {
   const m = document.getElementById('equip-reminder-modal');
@@ -593,9 +612,10 @@ function equipCloseReminder() {
   const main = document.getElementById('session-staff');
   if (sel && main) {
     sel.innerHTML = main.innerHTML;
-    sel.addEventListener('change', function() { main.value = sel.value; main.dispatchEvent(new Event('change')); });
-    main.addEventListener('change', function() { if (sel.value !== main.value) sel.value = main.value; });
+    sel.addEventListener('change', function() { main.value = sel.value; main.dispatchEvent(new Event('change')); equipApplyLock(); });
+    main.addEventListener('change', function() { if (sel.value !== main.value) sel.value = main.value; equipApplyLock(); });
   }
+  equipApplyLock();
   equipRender();
   equipRenderSettings();
   equipRenderHowto();

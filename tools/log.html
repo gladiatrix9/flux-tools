@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Flux · Daily Water Testing</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=14">
 <link rel="stylesheet" href="/service/css/nav.css?v=2">
 </head>
 <body>
@@ -16,7 +16,7 @@
   <div class="tabs">
     <button class="tab-btn active" data-tab="howto" onclick="switchTab('howto')">How to Test</button>
     <button class="tab-btn" data-tab="log" onclick="switchTab('log')">Log Results</button>
-    <button class="tab-btn" data-tab="weekly" onclick="switchTab('weekly')">Weekly Parameters</button>
+    <button class="tab-btn" data-tab="weekly" onclick="switchTab('weekly')">Lucid</button>
     <button class="tab-btn" data-tab="equipment" onclick="switchTab('equipment')">Equipment</button>
     <button class="tab-btn" data-tab="reference" onclick="switchTab('reference')">Reference</button>
   </div>
@@ -305,13 +305,14 @@
   <div class="weekly-intro">
     <div class="howto-intro-icon">📆</div>
     <div class="weekly-intro-text">
-      These values come from Lucid Pool &amp; Spa's Monday visit. Enter them Tuesday morning from Lucid's readings. They feed the <strong>LSI (Langelier Saturation Index)</strong> for each pool. CYA is fixed at 0 — Flux is an indoor facility with no UV exposure.
+      <strong>For Lucid Pool &amp; Spa.</strong> Enter CH and TDS from each Monday visit, and log the longer-term work below (sensor cleaning, tube changes, annual service) so the team knows when it was last done. They feed the <strong>LSI (Langelier Saturation Index)</strong> for each pool. CYA is fixed at 0 — Flux is an indoor facility with no UV exposure.
     </div>
   </div>
 
   <div class="eq-staff-bar">
     <label for="weekly-staff">Recorded By <span style="color:var(--alert)">*</span></label>
     <select id="weekly-staff"></select>
+    <span class="eq-staff-hint" id="weekly-staff-hint">Select your name to start.</span>
     <span id="weekly-staff-msg" style="display:none;color:var(--alert)">Please select your name before saving.</span>
   </div>
 
@@ -433,6 +434,17 @@
     Saving here updates the <strong>LSI calculation</strong> on each pool's card in Log Results immediately. Lucid updates these on Mondays — hosts enter them in this tab on Tuesdays if Lucid has not already done so. If a host corrects a pool's CH or TDS during a daily test, that becomes the active value for LSI right away; if it ends up different from what's recorded here, you'll see a <span style="color:var(--alert);font-weight:600;">⚠ differs from log</span> note next to that pool until it's reconciled.
   </div>
 
+  <div class="ref-section" style="margin-top:2rem">
+    <div class="ref-section-header">
+      <div class="howto-num-big" style="background:var(--green);">✓</div>
+      <div class="ref-section-title">Lucid's work log</div>
+    </div>
+    <div class="bp-grid" style="margin-bottom:1rem;">
+      <div class="bp-item">Tap <strong>Done</strong> for anything you did on this visit and add a short note, then save that section. Anything coming due shows on the team's Daily Update as a reminder to check in with Lucid.</div>
+    </div>
+    <div id="lucid-sections"></div>
+  </div>
+
 </main>
 </div>
 
@@ -446,19 +458,20 @@
         <option>Michael</option><option>Nate</option><option>Sarah</option><option>Zach</option>
       </select>
       <div class="session-required-msg" id="staff-required-msg">Please select your name before saving.</div>
+      <div class="eq-staff-hint" id="log-staff-hint">Select your name to start.</div>
     </div>
   </div>
   <main>
     <div class="tuesday-banner" id="tuesday-banner" style="display:none">
       <div class="tuesday-banner-icon">📋</div>
-      <div class="tuesday-banner-text"><strong>Weekly parameters not updated since last week.</strong> Enter Lucid's latest CH and TDS when you have them. Logs still save in the meantime, using last week's numbers.</div>
-      <button class="tuesday-banner-btn" onclick="switchTab('weekly')">Go to Weekly Parameters →</button>
+      <div class="tuesday-banner-text"><strong>CH and TDS not updated since last week.</strong> Lucid usually enters them after their Monday visit. If they haven't, enter their numbers on the Lucid tab. Logs still save in the meantime, using last week's numbers.</div>
+      <button class="tuesday-banner-btn" onclick="switchTab('weekly')">Go to Lucid tab →</button>
     </div>
 
     <div class="equip-due-banner" id="equip-due-banner" style="display:none">
       <div class="tuesday-banner-icon">🔧</div>
       <div class="tuesday-banner-text equip-due-text"></div>
-      <button class="tuesday-banner-btn" onclick="switchTab('equipment')">Go to Equipment →</button>
+      <button class="tuesday-banner-btn" onclick="switchTab('equipment')">Do them now →</button>
     </div>
 
     <div class="room-section">
@@ -508,7 +521,7 @@
             <input type="number" id="sl-hot-calcium" style="display:none">
             <input type="number" id="sl-hot-tds" style="display:none">
             <span id="sl-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="sl-hot-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="sl-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="sl-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="sl-hot-actions"></div>
           </div></div>
@@ -556,7 +569,7 @@
             <input type="number" id="sl-cold-calcium" style="display:none">
             <input type="number" id="sl-cold-tds" style="display:none">
             <span id="sl-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="sl-cold-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="sl-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="sl-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="sl-cold-actions"></div>
           </div></div>
@@ -609,7 +622,7 @@
             <input type="number" id="eq-hot-calcium" style="display:none">
             <input type="number" id="eq-hot-tds" style="display:none">
             <span id="eq-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="eq-hot-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="eq-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="eq-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="eq-hot-actions"></div>
           </div></div>
@@ -657,7 +670,7 @@
             <input type="number" id="eq-cold-calcium" style="display:none">
             <input type="number" id="eq-cold-tds" style="display:none">
             <span id="eq-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="eq-cold-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="eq-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="eq-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="eq-cold-actions"></div>
           </div></div>
@@ -710,7 +723,7 @@
             <input type="number" id="so-hot-calcium" style="display:none">
             <input type="number" id="so-hot-tds" style="display:none">
             <span id="so-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="so-hot-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="so-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="so-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="so-hot-actions"></div>
           </div></div>
@@ -758,7 +771,7 @@
             <input type="number" id="so-cold-calcium" style="display:none">
             <input type="number" id="so-cold-tds" style="display:none">
             <span id="so-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="so-cold-lsi"><span class="chip-dot"></span>— enter weekly params</span>
+            <span class="lsi-chip empty" id="so-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
             <span class="overall-chip empty" id="so-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="so-cold-actions"></div>
           </div></div>
@@ -766,31 +779,19 @@
     </div>
   </main>
 
-  <!-- Daily summary footer -->
-  <div class="summary-footer">
-    <div class="summary-footer-inner">
-      <div class="summary-footer-text">
-        <div class="summary-footer-label">End of round</div>
-        <div class="summary-footer-sub" id="summary-pool-status">Save all 6 pools before sending.</div>
-      </div>
-      <button class="summary-send-btn" id="summary-send-btn" onclick="sendDailySummary()">
-        Send daily summary →
-      </button>
-    </div>
-    <div class="summary-send-status" id="summary-send-status"></div>
-  </div>
 </div>
 <div class="tab-panel" id="panel-equipment">
 <main>
   <div class="ref-intro">
     <div class="howto-intro-icon">🔧</div>
     <div class="ref-intro-text">
-      Regular checks of the <strong>chemical feed system, IPS controllers, filters and pumps</strong>. Tap <strong>OK</strong> (or <strong>Done</strong>) or <strong>Issue</strong> for each check, then save the section. Anything marked Issue needs a short note and goes to Dini in the daily report. Steps for calibrating and adjusting the IPS controllers are at the bottom of this page.
+      Regular checks of the <strong>chemical feed system, IPS controllers, filters and pumps</strong>. Tap <strong>OK</strong> (or <strong>Done</strong>) or <strong>Issue</strong> for each check, then save the section. Anything marked Issue needs a short note and shows on the Daily Update. Lucid's longer-term work is on the Lucid tab. Steps for calibrating and adjusting the IPS controllers are at the bottom of this page.
     </div>
   </div>
   <div class="eq-staff-bar">
     <label for="equip-staff">Recorded By <span style="color:var(--alert)">*</span></label>
     <select id="equip-staff"></select>
+    <span class="eq-staff-hint" id="equip-staff-hint">Select your name to start recording checks.</span>
   </div>
   <div id="equip-sections"></div>
   <div class="ref-section">
@@ -1068,7 +1069,7 @@
             <li>Add Hasachlor for low FC (per dosing chart)</li>
             <li>Add sodium bicarbonate for low TA (per dosing chart)</li>
             <li>Add muriatic acid if pH remains high after circulating (2 oz or more only)</li>
-            <li>On Tuesdays: enter CH and TDS from Lucid's Monday readings into Weekly Parameters</li>
+            <li>If Lucid hasn't entered CH and TDS after their Monday visit, enter their numbers on the Lucid tab</li>
             <li>Flag to Dini for CC above 0, equipment issues, high TDS, high CH, or anything unusual</li>
           </ul>
         </div>
@@ -1112,10 +1113,10 @@
 <script src="js/ips-howto.js?v=11"></script>
 <script src="js/lsi-calc.js?v=11"></script>
 <script src="js/pool-calc.js?v=11"></script>
-<script src="js/daily-log.js?v=11"></script>
+<script src="js/daily-log.js?v=13"></script>
 <script src="js/wizard-engine.js?v=11"></script>
-<script src="js/weekly-params.js?v=12"></script>
-<script src="js/equipment-checks.js?v=11"></script>
+<script src="js/weekly-params.js?v=14"></script>
+<script src="js/equipment-checks.js?v=14"></script>
 
 </body>
 </html>

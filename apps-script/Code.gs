@@ -21,7 +21,7 @@ const SUMMARY_EMAIL  = 'hello@flux-lounge.com';
 // Bump this whenever Code.gs is redeployed — every JSON response includes
 // it, so the front end (and you, via the browser console) can confirm the
 // live deployment is actually running this version.
-const BACKEND_VERSION = '2026-10-20-weekly-name-v1';
+const BACKEND_VERSION = '2026-10-24-lucid-v1';
 
 const POOL_LABELS = {
   'sl-hot':  'Social Lounge — Hot Soak',
@@ -67,7 +67,6 @@ function doPost(e) {
     const action = data.action;
 
     if (action === 'saveWeeklyParams') return saveWeeklyParams(data);
-    if (action === 'sendDailySummary') return sendDailySummary(data);
     if (action === 'saveDailyUpdate') return saveDailyUpdate(data);
     if (action === 'saveAnnouncements') return saveAnnouncements(data);
     if (action === 'saveEquipmentChecks') {
@@ -455,172 +454,6 @@ function updatePoolState(ss, poolId, calcium, tds, tsStr, source) {
   sheet.appendRow(newRow);
 }
 
-// ─── POST: SEND DAILY SUMMARY EMAIL ─────────────────────────
-// Reads today's rows from Daily Log, formats a summary email,
-// and sends it to hello@flux-lounge.com.
-
-function sendDailySummary(data) {
-  const ss       = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const logSheet = ss.getSheetByName('Daily Log');
-  if (!logSheet) return jsonResponse({ success: false, error: 'Daily Log sheet not found' });
-
-  const tz      = Session.getScriptTimeZone();
-  const today   = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
-  const allData = logSheet.getDataRange().getValues();
-  const header  = allData[0].map(h => String(h).trim().toLowerCase());
-
-  const colPid  = header.indexOf('pool id');
-  const colRoom = header.indexOf('room');
-  const colPool = header.indexOf('pool');
-  const tsCol   = header.indexOf('saved at') >= 0 ? header.indexOf('saved at') : header.length - 1;
-
-  // Collect today's rows, deriving pool_id as we go
-  const byPool = {};
-  allData.slice(1).forEach(function(row) {
-    const rawTs = row[tsCol];
-    let rowDate = '';
-    if (rawTs instanceof Date) {
-      rowDate = Utilities.formatDate(rawTs, tz, 'yyyy-MM-dd');
-    } else {
-      const parsed = new Date(rawTs);
-      rowDate = isNaN(parsed.getTime())
-        ? String(rawTs).substring(0, 10)
-        : Utilities.formatDate(parsed, tz, 'yyyy-MM-dd');
-    }
-    if (rowDate !== today) return;
-
-    let pid = colPid >= 0 ? String(row[colPid] || '').trim() : '';
-    if (!pid) {
-      pid = derivePoolId(
-        colRoom >= 0 ? row[colRoom] : '',
-        colPool >= 0 ? row[colPool] : ''
-      );
-    }
-    if (pid) byPool[pid] = row;
-  });
-
-  const staff     = data.staff || 'Host';
-  const dateLabel = Utilities.formatDate(new Date(), tz, 'MMMM d, yyyy');
-
-  // Helper to get a value by column name
-  function val(row, colName) {
-    const i = header.indexOf(colName);
-    return i >= 0 ? String(row[i] || '').trim() : '—';
-  }
-
-  // Build plain-text and HTML versions
-  const poolOrder = ['sl-hot','sl-cold','eq-hot','eq-cold','so-hot','so-cold'];
-  let bodyHtml = '';
-  let bodyText = '';
-
-  poolOrder.forEach(function(pid) {
-    const label = POOL_LABELS[pid] || pid;
-    const row   = byPool[pid];
-
-    if (!row) {
-      bodyHtml += `<tr><td colspan="2" style="padding:8px 12px;color:#888;font-size:13px;">
-        <strong>${label}</strong> — not logged today</td></tr>`;
-      bodyText += `\n${label}\n  Not logged today\n`;
-      return;
-    }
-
-    const temp    = val(row, 'temp (°f)');
-    const fcPpm   = val(row, 'free cl — ppm');
-    const ccPpm   = val(row, 'combined cl — ppm');
-    const ph      = val(row, 'ph');
-    const alkPpm  = val(row, 'alkalinity — ppm');
-    const orp     = val(row, 'orp (mv)');
-    const calcium = val(row, 'calcium hardness (ppm)');
-    const tds     = val(row, 'tds (ppm)');
-    const lsi     = val(row, 'lsi');
-    const status  = val(row, 'pool status');
-    const recAct  = val(row, 'recommended action');
-    const actTkn  = val(row, 'action taken');
-
-    const statusColor = (status.includes('attention') || status.includes('Close')) ? '#c0282e'
-                      : status.includes('adjustment') ? '#b85c00'
-                      : '#006b5b';
-
-    bodyHtml += `
-      <tr><td colspan="2" style="padding:12px 12px 4px;background:#f5ede6;">
-        <strong style="font-size:14px;">${label}</strong>
-        <span style="float:right;color:${statusColor};font-size:12px;font-weight:600;">${status}</span>
-      </td></tr>
-      <tr>
-        <td style="padding:4px 12px;font-size:13px;color:#555;width:50%;vertical-align:top;">
-          Temp: ${temp} °F<br>
-          FC: ${fcPpm} ppm<br>
-          CC: ${ccPpm} ppm<br>
-          pH: ${ph}<br>
-          TA: ${alkPpm} ppm<br>
-          ORP: ${orp} mV<br>
-          CH: ${calcium} ppm &nbsp;·&nbsp; TDS: ${tds} ppm<br>
-          LSI: ${lsi}
-        </td>
-        <td style="padding:4px 12px;font-size:13px;color:#555;vertical-align:top;">
-          ${recAct ? `<strong>Recommended:</strong><br>${recAct}<br><br>` : ''}
-          ${actTkn ? `<strong>Action taken:</strong><br>${actTkn}` : '<em style="color:#aaa;">No action noted</em>'}
-        </td>
-      </tr>
-      <tr><td colspan="2" style="padding:0 12px 10px;border-bottom:1px solid #ddd6cc;"></td></tr>`;
-
-    bodyText += `\n${label} — ${status}\n`;
-    bodyText += `  Temp ${temp}°F  FC ${fcPpm}  CC ${ccPpm}  pH ${ph}  TA ${alkPpm}  ORP ${orp}  CH ${calcium}  TDS ${tds}  LSI ${lsi}\n`;
-    if (recAct) bodyText += `  Recommended: ${recAct}\n`;
-    if (actTkn) bodyText += `  Action taken: ${actTkn}\n`;
-  });
-
-  // Equipment: today's issues and controller adjustments
-  const eq = todaysEquipmentNotes(ss, tz, today);
-  if (eq.length) {
-    bodyHtml += `<tr><td colspan="2" style="padding:12px 12px 4px;background:#f5ede6;"><strong style="font-size:14px;">Equipment &amp; controller</strong></td></tr>
-      <tr><td colspan="2" style="padding:4px 12px 10px;font-size:13px;color:#555;">${eq.map(function(x) {
-        return `<div style="margin:3px 0;${x.issue ? 'color:#c0282e;' : ''}">${x.text}</div>`;
-      }).join('')}</td></tr>`;
-    bodyText += `\nEquipment & controller\n` + eq.map(x => '  ' + x.text).join('\n') + '\n';
-  }
-
-  // Checks due / overdue (computed by the tool, sent with the request)
-  const due = (data.checks_due || []).filter(Boolean);
-  if (due.length) {
-    bodyHtml += `<tr><td colspan="2" style="padding:12px 12px 4px;background:#f5ede6;"><strong style="font-size:14px;">Checks due</strong></td></tr>
-      <tr><td colspan="2" style="padding:4px 12px 10px;font-size:13px;color:#555;">${due.map(function(t) {
-        return `<div style="margin:3px 0;${t.indexOf('overdue') >= 0 ? 'color:#c0282e;' : ''}">${t}</div>`;
-      }).join('')}</td></tr>`;
-    bodyText += `\nChecks due\n` + due.map(t => '  ' + t).join('\n') + '\n';
-  }
-
-  const missing = poolOrder.filter(p => !byPool[p]);
-  const missingNote = missing.length > 0
-    ? `<p style="margin:16px 0 0;color:#b85c00;font-size:13px;">⚠ Not logged today: ${missing.map(p => POOL_LABELS[p]).join(', ')}</p>`
-    : '';
-
-  const html = `
-    <div style="font-family:'DM Sans',Arial,sans-serif;max-width:680px;margin:0 auto;color:#1a2331;">
-      <div style="background:#004a79;padding:20px 24px;border-radius:10px 10px 0 0;">
-        <span style="color:white;font-size:18px;font-weight:600;">Flux Thermal Lounge</span>
-        <span style="color:rgba(255,255,255,0.6);font-size:13px;float:right;padding-top:4px;">Daily Water Report</span>
-      </div>
-      <div style="background:white;padding:16px 24px 8px;border:1px solid #ddd6cc;border-top:none;">
-        <p style="margin:0 0 4px;font-size:13px;color:#6b7a8d;">${dateLabel} &nbsp;·&nbsp; Recorded by ${staff}</p>
-      </div>
-      <table style="width:100%;border-collapse:collapse;background:white;border:1px solid #ddd6cc;border-top:none;border-radius:0 0 10px 10px;">
-        ${bodyHtml}
-      </table>
-      ${missingNote}
-      <p style="margin:20px 0 0;font-size:11px;color:#aaa;">Sent from Flux water testing tool · flux-lounge.com/tools</p>
-    </div>`;
-
-  GmailApp.sendEmail(
-    SUMMARY_EMAIL,
-    `Flux water report — ${dateLabel}`,
-    `Daily water report — ${dateLabel}\nRecorded by: ${staff}\n${bodyText}`,
-    { htmlBody: html, name: 'Flux Water Testing' }
-  );
-
-  return jsonResponse({ success: true });
-}
-
 // ─── EQUIPMENT CHECKS ────────────────────────────────────────
 // Sheet is created on first use. All text columns are Plain text so a
 // note starting with -, +, = or @ can't turn into a formula error.
@@ -776,13 +609,13 @@ const ANN_DEFAULT = [
 ].join('\n');
 const LISTS_DEFAULTS  = [
   ['sale','Ablis (green)'],['sale','Ablis (red)'],['sale','Beer'],['sale','Bubbles'],['sale','Pinot Gris'],
-  ['sale','Flamingo'],['sale','Frosé'],['sale','Rosé Spritz'],['sale','Seltzer'],['sale','Slushy'],
-  ['sale','NA Slushy'],['sale','Topo Chico'],['sale','Thorne packet'],['sale','10-pack soak'],['sale','Microfiber towel'],
+  ['sale','Flamingo'],['sale','Frosé'],['sale','Rosé Spritz'],['sale','Seltzer'],
+  ['sale','Thorne packet'],['sale','10-pack soak'],['sale','Microfiber towel'],
   ['restock','Large gloves'],['restock','Small trash bags'],['restock','Large trash bags'],['restock','Bathing suit bags'],
   ['restock','Blue towels'],['restock','White towels'],['restock','Microfiber towels'],['restock','Tampons'],
   ['restock','Feedback surveys'],['restock','Markers'],['restock','Seltzer'],['restock','Frosé'],
-  ['restock','Coconut water'],['restock','Topo Chico'],
-  ['equipment','Card reader'],['equipment','Slushie machine'],['equipment','Dishwasher'],['equipment','Water tap'],
+  ['restock','Coconut water'],['restock','Paper towels'],
+  ['equipment','Card reader'],['equipment','Dishwasher'],['equipment','Water tap'],
   ['equipment','Dehumidifier'],['equipment','Lights & breakers'],['equipment','Showers & drains'],['equipment','Lockers'],
   ['equipment','Ice machine'],['equipment','Fridge'],['equipment','Music / speakers'],['equipment','Wi-Fi'],
 ];
@@ -890,8 +723,34 @@ function getDailyUpdate() {
   const weekAgo = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), tz, 'yyyy-MM-dd');
   const openIssues = Object.keys(latestCheck).map(k => latestCheck[k]).filter(e => e.result === 'Issue' && e.date >= weekAgo);
 
+  // Lucid's longer-term work: anything overdue, due within 7 days, or never
+  // logged shows on the Daily Update as "Ask Lucid about…". Keep ids and
+  // intervals in step with EQUIP_SCHEDULE in tools/js/equipment-checks.js.
+  const LUCID_DUE = [
+    { id: 'sensor-clean',   name: 'Clean pH & ORP sensor tips',  days: 91,  perPool: true },
+    { id: 'sensor-test',    name: 'Test pH & ORP sensors',       days: 182, perPool: true },
+    { id: 'uv-service',     name: 'UV units — leak test & lamp', days: 365 },
+    { id: 'heater-service', name: 'Heaters — annual service',    days: 365 },
+  ];
+  const POOL_IDS = ['sl-hot','sl-cold','eq-hot','eq-cold','so-hot','so-cold'];
+  const todayMs = new Date(today + 'T00:00:00').getTime();
+  const lucid = [];
+  LUCID_DUE.forEach(function(x) {
+    let oldest = null, never = false;
+    (x.perPool ? POOL_IDS : ['']).forEach(function(p) {
+      const e = latestCheck[x.id + '|' + p];
+      if (!e) { never = true; return; }
+      if (!oldest || e.date < oldest) oldest = e.date;
+    });
+    if (never) { lucid.push({ name: x.name, status: 'not logged yet' }); return; }
+    const due = new Date(oldest + 'T00:00:00').getTime() + x.days * 86400000;
+    const left = Math.round((due - todayMs) / 86400000);
+    if (left < 0) lucid.push({ name: x.name, status: 'overdue' });
+    else if (left <= 7) lucid.push({ name: x.name, status: 'due ' + Utilities.formatDate(new Date(due), tz, 'MMM d') });
+  });
+
   return jsonResponse({ success: true, today, latest, todayInfo, recent, lists, announcements, openItems,
-                        pools, checks: { today: checksToday, openIssues, latest: latestChecks } });
+                        pools, lucid, checks: { today: checksToday, openIssues, latest: latestChecks } });
 }
 
 function saveDailyUpdate(data) {

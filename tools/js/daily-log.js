@@ -80,6 +80,7 @@ async function savePool(poolId) {
       try { localStorage.removeItem('flux-wiz-' + poolId); } catch(e) {}
       markPoolSaved(poolId);
       if (typeof equipRecordLocal === 'function') equipRecordLocal(payload.staff, payload.adjustments);
+      if (typeof equipNudge === 'function') equipNudge(payload.staff);
 
       // If this save's CH/TDS differ from what we last loaded for Pool
       // State, the backend just recorded a 'daily-override' — mirror that
@@ -117,6 +118,7 @@ async function savePool(poolId) {
         if (btn) { btn.textContent = 'Saved ✓'; btn.className = 'save-btn saved'; }
         markPoolSaved(poolId);
         if (typeof equipRecordLocal === 'function') equipRecordLocal(payload.staff, payload.adjustments);
+        if (typeof equipNudge === 'function') equipNudge(payload.staff);
         setTimeout(() => {
           if (btn) { btn.textContent = 'Save to Sheet'; btn.className = 'save-btn'; btn.disabled = false; }
         }, 3000);
@@ -196,51 +198,6 @@ async function fetchTodayStatus() {
   }
 }
 
-async function sendDailySummary() {
-  const btn    = document.getElementById('summary-send-btn');
-  const status = document.getElementById('summary-send-status');
-  const staff  = document.getElementById('session-staff')?.value || '';
-
-  if (!staff) {
-    if (status) status.textContent = 'Please select your name at the top of the page first.';
-    return;
-  }
-
-  if (btn) { btn.textContent = 'Sending…'; btn.disabled = true; }
-  if (status) status.textContent = '';
-
-  try {
-    const res  = await fetch(SCRIPT_URL, {
-      method:  'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body:    JSON.stringify({ action: 'sendDailySummary', staff,
-                 checks_due: (typeof equipDueSummary === 'function') ? equipDueSummary() : [] }),
-    });
-    const json = await res.json();
-    if (json.success) {
-      if (btn) { btn.textContent = 'Sent ✓'; btn.className = 'summary-send-btn sent'; btn.disabled = true; }
-      if (status) status.textContent = `Summary sent to hello@flux-lounge.com · ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
-    } else {
-      if (btn) { btn.textContent = 'Send daily summary →'; btn.disabled = false; }
-      if (status) status.textContent = 'Send failed — check your connection and try again.';
-    }
-  } catch(e) {
-    // Safari throws on GAS POST redirects even when the action succeeded.
-    // Do a quick GET to confirm the backend is reachable; if so, assume sent.
-    try {
-      const check = await fetch(SCRIPT_URL + '?action=getTodayStatus');
-      const cdata = await check.json();
-      if (cdata.success) {
-        if (btn) { btn.textContent = 'Sent ✓'; btn.className = 'summary-send-btn sent'; btn.disabled = true; }
-        if (status) status.textContent = `Summary sent to hello@flux-lounge.com · ${new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}`;
-        return;
-      }
-    } catch(e2) {}
-    if (btn) { btn.textContent = 'Send daily summary →'; btn.disabled = false; }
-    if (status) status.textContent = 'Send failed — check your connection and try again.';
-  }
-}
-
 // ─── AUTO DATE ───────────────────────────────────────────────
 
 
@@ -249,4 +206,29 @@ async function sendDailySummary() {
   const go = () => { const id = (location.hash || '').slice(1); if (id) switchTab(id); };
   go();
   window.addEventListener('hashchange', go);   // e.g. Tools menu → Equipment Checks
+})();
+
+
+// ─── NAME FIRST ──────────────────────────────────────────────
+// Nothing on the Log, Weekly Parameters or Equipment tab can be filled in
+// until a name is picked. All three name boxes stay in sync with
+// #session-staff, so that one decides.
+const NAME_LOCKS = [
+  { box: '#panel-log > main',                                          hint: 'log-staff-hint',    sel: 'session-staff' },
+  { box: '#panel-weekly .weekly-pool-grid, #panel-weekly .weekly-save-row, #lucid-sections', hint: 'weekly-staff-hint', sel: 'weekly-staff' },
+  { box: '#equip-sections, #equip-settings',                           hint: 'equip-staff-hint',  sel: 'equip-staff' },
+];
+function applyNameLocks() {
+  const m = document.getElementById('session-staff');
+  const locked = !(m && m.value);
+  NAME_LOCKS.forEach(function(L) {
+    document.querySelectorAll(L.box).forEach(function(el) { el.classList.toggle('eq-locked', locked); el.inert = locked; });
+    const h = document.getElementById(L.hint); if (h) h.style.display = locked ? '' : 'none';
+    const s = document.getElementById(L.sel);  if (s) s.classList.toggle('required-error', locked);
+  });
+}
+(function() {
+  const m = document.getElementById('session-staff');
+  if (m) m.addEventListener('change', applyNameLocks);
+  applyNameLocks();
 })();

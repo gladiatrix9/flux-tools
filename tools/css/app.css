@@ -703,3 +703,7 @@ a.tab-btn { text-decoration: none; display: inline-flex; align-items: center; }
 .tab-btn.home { color: rgba(255,255,255,0.75); }
 .tab-btn.cross { margin-left: auto; color: rgba(255,255,255,0.32); }
 @media (max-width: 680px) { .tab-btn.cross { margin-left: 0; } }
+
+/* Equipment tab: locked until a name is picked */
+.eq-locked { opacity: 0.4; pointer-events: none; user-select: none; }
+.eq-staff-hint { color: var(--alert); font-size: 0.72rem; }
