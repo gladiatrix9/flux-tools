@@ -311,11 +311,23 @@ function saleItems() {
 function renderSales() {
   $('sales').innerHTML = saleItems().map((item, i) => {
     const n = state.sales[item] || 0;
+    const extra = (ctx.lists.sale || []).indexOf(item) < 0;
     return '<div class="up-sale' + (n ? ' has' : '') + '"><span class="up-sale-name">' + esc(item) + '</span>' +
       '<button class="up-step-btn sm" onclick="bumpSale(' + i + ',-1)" aria-label="minus">−</button>' +
       '<span class="up-sale-n">' + n + '</span>' +
-      '<button class="up-step-btn sm plus" onclick="bumpSale(' + i + ',1)" aria-label="plus">+</button></div>';
+      '<button class="up-step-btn sm plus" onclick="bumpSale(' + i + ',1)" aria-label="plus">+</button>' +
+      (extra ? '<button class="up-sale-x" onclick="removeSaleItem(' + i + ')" aria-label="Remove ' + esc(item) + '" title="Remove">×</button>' : '') +
+      '</div>';
   }).join('');
+}
+// Items added with "Something else sold…" can be removed again (typo, wrong item).
+// The standard list is edited in the "Update Lists" sheet.
+function removeSaleItem(i) {
+  const item = saleItems()[i];
+  if ((ctx.lists.sale || []).indexOf(item) >= 0) return;
+  state.extraSales = state.extraSales.filter(x => x !== item);
+  delete state.sales[item];
+  saveDraft(); renderSales();
 }
 function bumpSale(i, d) {
   const item = saleItems()[i];

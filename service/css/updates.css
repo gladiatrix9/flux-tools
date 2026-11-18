@@ -200,3 +200,7 @@ td.c.na   { color: #ddd5cb; font-weight: 400; }
 
 /* Ask Lucid reminder */
 .up-lucid { background: #eaf4f1; border-left: 3px solid var(--green, #006b5b); border-radius: 8px; padding: 0.6rem 0.85rem; font-size: 0.85rem; line-height: 1.5; margin: 0 0 1rem; }
+
+/* Remove a sale item that was added by hand */
+.up-sale-x { background: none; border: none; color: var(--muted, #6b7a8d); font-size: 1.1rem; line-height: 1; padding: 0 0.3rem; cursor: pointer; }
+.up-sale-x:hover { color: var(--alert, #c0282e); }

@@ -610,7 +610,7 @@ const ANN_DEFAULT = [
 const LISTS_DEFAULTS  = [
   ['sale','Ablis (green)'],['sale','Ablis (red)'],['sale','Beer'],['sale','Bubbles'],['sale','Pinot Gris'],
   ['sale','Flamingo'],['sale','Frosé'],['sale','Rosé Spritz'],['sale','Seltzer'],
-  ['sale','Thorne packet'],['sale','10-pack soak'],['sale','Microfiber towel'],
+  ['sale','Thorne packet'],['sale','10-pack soak'],['sale','Flux branded towel'],
   ['restock','Large gloves'],['restock','Small trash bags'],['restock','Large trash bags'],['restock','Bathing suit bags'],
   ['restock','Blue towels'],['restock','White towels'],['restock','Microfiber towels'],['restock','Tampons'],
   ['restock','Feedback surveys'],['restock','Markers'],['restock','Seltzer'],['restock','Frosé'],
