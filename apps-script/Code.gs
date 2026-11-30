@@ -1,18 +1,11 @@
 // ══════════════════════════════════════════════════════════════
 // Flux Thermal Lounge — Water Testing Apps Script
-// Sheets: Daily Log | Weekly Parameters | Pool State
 //
 // Sheet roles:
-//  - Daily Log:        append-only audit trail of every test (unchanged
-//                       behavior, plus a new "Pool ID" column).
-//  - Weekly Parameters: canonical record of Lucid's CH/TDS readings,
-//                       written ONLY by saveWeeklyParams (Weekly
-//                       Parameters tab). Never touched by daily saves.
-//  - Pool State:       the CH/TDS values currently in effect for LSI
-//                       calc / pre-fill on the Log Results tab. Updated
-//                       automatically whenever Weekly Parameters is
-//                       saved, and also when a host manually overrides
-//                       a pool's CH/TDS during a daily test.
+//  - Daily Log:     append-only audit trail of every test.
+//  - Lucid Reports: Lucid's emailed service reports (LucidImport.gs).
+//                   The latest CH/TDS per pool here drive the LSI.
+//  - Weekly Parameters / Pool State: old hand-entered CH/TDS, history only.
 // ══════════════════════════════════════════════════════════════
 
 const SPREADSHEET_ID = '1gWzJGFsXRmOqy2qn7VBKR4PYAmmszNK0sT42EtAOshE';
@@ -21,7 +14,7 @@ const SUMMARY_EMAIL  = 'hello@flux-lounge.com';
 // Bump this whenever Code.gs is redeployed — every JSON response includes
 // it, so the front end (and you, via the browser console) can confirm the
 // live deployment is actually running this version.
-const BACKEND_VERSION = '2026-10-24-lucid-v1';
+const BACKEND_VERSION = '2026-11-30-lucid-email-v1';
 
 const POOL_LABELS = {
   'sl-hot':  'Social Lounge — Hot Soak',
@@ -66,7 +59,6 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     const action = data.action;
 
-    if (action === 'saveWeeklyParams') return saveWeeklyParams(data);
     if (action === 'saveDailyUpdate') return saveDailyUpdate(data);
     if (action === 'saveAnnouncements') return saveAnnouncements(data);
     if (action === 'saveEquipmentChecks') {
@@ -161,117 +153,57 @@ function getTodayStatus() {
   return jsonResponse({ success: true, today, status });
 }
 
-// ─── GET: WEEKLY PARAMETERS ──────────────────────────────────
-// Returns the latest CH, TDS, and last-updated date for each pool from
-// the "Weekly Parameters" sheet — i.e. what's currently on file from
-// Lucid's most recent visit. Written only by saveWeeklyParams.
+// ─── CH / TDS FROM LUCID'S EMAILED REPORTS ──────────────────
+// The latest calcium (total) hardness and TDS per pool come from the
+// "Lucid Reports" tab, which LucidImport.gs fills from Lucid's emails.
+// Each value is the most recent non-blank reading, with its report date.
+// These drive the LSI on the Log tab and the read-only numbers on the
+// Lucid tab. Nobody types them in.
+
+function lucidChTds(ss) {
+  const tz = Session.getScriptTimeZone();
+  const sh = ss.getSheetByName('Lucid Reports');
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  const vals = sh.getDataRange().getValues();
+  const h = vals[0].map(x => String(x).trim().toLowerCase());
+  const c = n => h.indexOf(n);
+  const iD = c('service date'), iP = c('pool id'), iCa = c('total hardness'), iT = c('tds');
+  if (iD < 0 || iP < 0) return out;
+  const day = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
+  for (let i = 1; i < vals.length; i++) {
+    const r = vals[i], pid = String(r[iP] || '').trim(), d = day(r[iD]);
+    if (!pid || !d) continue;
+    const o = out[pid] = out[pid] || { calcium: '', calciumDate: '', tds: '', tdsDate: '' };
+    if (iCa >= 0 && r[iCa] !== '' && d >= o.calciumDate) { o.calcium = r[iCa]; o.calciumDate = d; }
+    if (iT  >= 0 && r[iT]  !== '' && d >= o.tdsDate)     { o.tds = r[iT];     o.tdsDate = d; }
+  }
+  Object.keys(out).forEach(pid => {
+    const o = out[pid];
+    o.updated   = o.calciumDate > o.tdsDate ? o.calciumDate : o.tdsDate;   // newest of the two
+    o.updatedBy = 'Lucid report';
+    o.source    = 'lucid-email';
+  });
+  return out;
+}
+
+// ─── GET: WEEKLY PARAMETERS / POOL STATE ─────────────────────
+// Both now return Lucid's latest emailed CH/TDS (see lucidChTds). The old
+// "Weekly Parameters" / "Pool State" tabs are kept as history only.
 
 function getWeeklyParams() {
-  const ss     = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet  = ss.getSheetByName('Weekly Parameters');
-  if (!sheet) return jsonResponse({ success: false, error: 'Weekly Parameters sheet not found' });
-
-  const data   = sheet.getDataRange().getValues();
-  const header = data[0].map(h => String(h).trim().toLowerCase());
-
-  const pidCol = header.indexOf('pool id');
-  const caCol  = header.indexOf('calcium hardness (ppm)');
-  const tdsCol = header.indexOf('tds (ppm)');
-  const updCol = header.indexOf('last updated');
-  const byCol  = header.indexOf('updated by');
-
-  if (pidCol < 0 || caCol < 0 || tdsCol < 0) {
-    return jsonResponse({ success: false, error: 'Column missing in Weekly Parameters' });
-  }
-
-  const params = {};
-  for (let i = 1; i < data.length; i++) {
-    const row = data[i];
-    const pid = String(row[pidCol]).trim();
-    if (!pid) continue;
-    params[pid] = {
-      calcium:   row[caCol]  || '',
-      tds:       row[tdsCol] || '',
-      updated:   updCol >= 0 ? String(row[updCol] || '').trim() : '',
-      updatedBy: byCol  >= 0 ? String(row[byCol]  || '').trim() : '',
-    };
-  }
-
-  return jsonResponse({ success: true, params });
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  return jsonResponse({ success: true, params: lucidChTds(ss) });
 }
-
-// ─── GET: POOL STATE ──────────────────────────────────────────
-// Returns the CH/TDS values currently in effect for each pool — used to
-// pre-fill the Log Results page (LSI calc) and to detect discrepancies
-// against Weekly Parameters.
 
 function getPoolState() {
-  const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const sheet = ss.getSheetByName('Pool State');
-  if (!sheet) return jsonResponse({ success: false, error: 'Pool State sheet not found' });
-
-  const data   = sheet.getDataRange().getValues();
-  const header = data[0].map(h => String(h).trim().toLowerCase());
-
-  const pidCol = header.indexOf('pool id');
-  const caCol  = header.indexOf('calcium hardness (ppm)');
-  const tdsCol = header.indexOf('tds (ppm)');
-  const updCol = header.indexOf('updated');
-  const srcCol = header.indexOf('source');
-
-  if (pidCol < 0 || caCol < 0 || tdsCol < 0) {
-    return jsonResponse({ success: false, error: 'Column missing in Pool State' });
-  }
-
-  const params = {};
-  for (let i = 1; i < data.length; i++) {
-    const row = data[i];
-    const pid = String(row[pidCol]).trim();
-    if (!pid) continue;
-    params[pid] = {
-      calcium: row[caCol]  || '',
-      tds:     row[tdsCol] || '',
-      updated: updCol >= 0 ? String(row[updCol] || '').trim() : '',
-      source:  srcCol >= 0 ? String(row[srcCol] || '').trim() : '',
-    };
-  }
-
-  return jsonResponse({ success: true, params });
-}
-
-// ─── HELPER: READ A SINGLE POOL STATE ROW ───────────────────
-// Used by saveDailyLog to compare an incoming CH/TDS value against
-// what's currently on file, so we only update Pool State when a host
-// actually changes the value (not on routine carried-forward saves).
-
-function getPoolStateRow(ss, poolId) {
-  const sheet = ss.getSheetByName('Pool State');
-  if (!sheet) return null;
-
-  const data   = sheet.getDataRange().getValues();
-  const header = data[0].map(h => String(h).trim().toLowerCase());
-  const pidCol = header.indexOf('pool id');
-  const caCol  = header.indexOf('calcium hardness (ppm)');
-  const tdsCol = header.indexOf('tds (ppm)');
-  if (pidCol < 0) return null;
-
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][pidCol]).trim() === poolId) {
-      return {
-        calcium: caCol  >= 0 ? data[i][caCol]  : '',
-        tds:     tdsCol >= 0 ? data[i][tdsCol] : '',
-      };
-    }
-  }
-  return null;
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  return jsonResponse({ success: true, params: lucidChTds(ss) });
 }
 
 // ─── POST: SAVE DAILY LOG ────────────────────────────────────
-// Appends one row to "Daily Log". Does NOT touch Weekly Parameters.
-// Only updates Pool State if the submitted CH/TDS differs from what's
-// currently on file (i.e. a host manually corrected the value during
-// this test) — routine saves that just carry forward the existing
-// value leave Pool State untouched.
+// Appends one row to "Daily Log". The CH/TDS saved with it are the
+// Lucid-report values the LSI used.
 
 function saveDailyLog(data) {
   const ss       = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -283,6 +215,7 @@ function saveDailyLog(data) {
 
   // Add the "IPS pH" column the first time it's needed.
   ensureHeader(logSheet, 'IPS pH');
+  ensureHeader(logSheet, 'pH (corrected)');
 
   // Build the row dynamically based on the sheet's header row, so adding
   // or reordering columns (e.g. "Pool ID") doesn't silently misalign data.
@@ -317,6 +250,7 @@ function saveDailyLog(data) {
   setCol(['action taken'],           data.action_taken        || '');
   setCol(['pool id'],                data.pool_id             || '');
   setCol(['ips ph'],                 data.ips_ph              || '');
+  setCol(['ph (corrected)'],         data.ph_corrected        || '');
   setCol(['saved at'],               ts);
 
   logSheet.appendRow(row);
@@ -326,132 +260,7 @@ function saveDailyLog(data) {
     appendEquipRows(ss, data.staff, data.adjustments);
   }
 
-  // ── Pool State: only write if this changes the on-file CH/TDS.
-  if (data.pool_id && (data.calcium || data.tds)) {
-    const current = getPoolStateRow(ss, data.pool_id);
-    const newCa  = data.calcium ? String(data.calcium) : '';
-    const newTds = data.tds     ? String(data.tds)     : '';
-    const curCa  = current ? String(current.calcium || '') : '';
-    const curTds = current ? String(current.tds     || '') : '';
-    const changed = (newCa && newCa !== curCa) || (newTds && newTds !== curTds);
-    if (changed) {
-      updatePoolState(ss, data.pool_id, data.calcium, data.tds, ts, 'daily-override');
-    }
-  }
-
   return jsonResponse({ success: true });
-}
-
-// ─── POST: SAVE WEEKLY PARAMS ────────────────────────────────
-// Updates "Weekly Parameters" (the canonical Lucid record) and pushes
-// the same values into "Pool State" so they take effect immediately.
-
-function saveWeeklyParams(data) {
-  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  const entries = data.entries || [];
-  const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'M/d/yyyy, h:mm:ss a');
-
-  const staff = String(data.staff || '').trim();
-  if (!staff) return jsonResponse({ success: false, error: 'Name is required' });
-
-  entries.forEach(function(entry) {
-    if (entry.pool_id) {
-      updateWeeklyParams(ss, entry.pool_id, entry.calcium, entry.tds, ts, staff);
-      updatePoolState(ss, entry.pool_id, entry.calcium, entry.tds, ts, 'weekly');
-    }
-  });
-
-  return jsonResponse({ success: true });
-}
-
-// ─── HELPER: UPDATE WEEKLY PARAMETERS ───────────────────────
-// Writes to the "Weekly Parameters" sheet. Called only from
-// saveWeeklyParams — never from saveDailyLog.
-
-function updateWeeklyParams(ss, poolId, calcium, tds, tsStr, staff) {
-  const sheet = ss.getSheetByName('Weekly Parameters');
-  if (!sheet) return;
-
-  let data     = sheet.getDataRange().getValues();
-  let header   = data[0].map(h => String(h).trim().toLowerCase());
-
-  // Add an "Updated By" column the first time a name is saved.
-  if (header.indexOf('updated by') < 0) {
-    const col = data[0].length + 1;
-    sheet.getRange(1, col).setValue('Updated By');
-    sheet.getRange(1, col, sheet.getMaxRows(), 1).setNumberFormat('@');
-    data   = sheet.getDataRange().getValues();
-    header = data[0].map(h => String(h).trim().toLowerCase());
-  }
-
-  const pidCol = header.indexOf('pool id');
-  const caCol  = header.indexOf('calcium hardness (ppm)');
-  const tdsCol = header.indexOf('tds (ppm)');
-  const updCol = header.indexOf('last updated');
-  const byCol  = header.indexOf('updated by');
-
-  if (pidCol < 0) return;
-
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][pidCol]).trim() === poolId) {
-      const row = i + 1; // 1-indexed
-      if (caCol  >= 0 && calcium) sheet.getRange(row, caCol  + 1).setValue(calcium);
-      if (tdsCol >= 0 && tds)     sheet.getRange(row, tdsCol + 1).setValue(tds);
-      if (updCol >= 0)             sheet.getRange(row, updCol + 1).setValue(tsStr);
-      if (byCol  >= 0)             sheet.getRange(row, byCol  + 1).setValue(staff || '');
-      return;
-    }
-  }
-
-  // Pool not found — append a new row
-  const newRow = new Array(header.length).fill('');
-  newRow[pidCol] = poolId;
-  if (caCol  >= 0 && calcium) newRow[caCol]  = calcium;
-  if (tdsCol >= 0 && tds)     newRow[tdsCol] = tds;
-  if (updCol >= 0)             newRow[updCol] = tsStr;
-  if (byCol  >= 0)             newRow[byCol]  = staff || '';
-  sheet.appendRow(newRow);
-}
-
-// ─── HELPER: UPDATE POOL STATE ───────────────────────────────
-// Writes to the "Pool State" sheet. Called from saveWeeklyParams
-// (source: 'weekly') and from saveDailyLog when a host changes a
-// pool's CH/TDS during a test (source: 'daily-override').
-
-function updatePoolState(ss, poolId, calcium, tds, tsStr, source) {
-  const sheet = ss.getSheetByName('Pool State');
-  if (!sheet) return;
-
-  const data   = sheet.getDataRange().getValues();
-  const header = data[0].map(h => String(h).trim().toLowerCase());
-
-  const pidCol = header.indexOf('pool id');
-  const caCol  = header.indexOf('calcium hardness (ppm)');
-  const tdsCol = header.indexOf('tds (ppm)');
-  const updCol = header.indexOf('updated');
-  const srcCol = header.indexOf('source');
-
-  if (pidCol < 0) return;
-
-  for (let i = 1; i < data.length; i++) {
-    if (String(data[i][pidCol]).trim() === poolId) {
-      const row = i + 1; // 1-indexed
-      if (caCol  >= 0 && calcium) sheet.getRange(row, caCol  + 1).setValue(calcium);
-      if (tdsCol >= 0 && tds)     sheet.getRange(row, tdsCol + 1).setValue(tds);
-      if (updCol >= 0)             sheet.getRange(row, updCol + 1).setValue(tsStr);
-      if (srcCol >= 0)             sheet.getRange(row, srcCol + 1).setValue(source || '');
-      return;
-    }
-  }
-
-  // Pool not found — append a new row
-  const newRow = new Array(header.length).fill('');
-  newRow[pidCol] = poolId;
-  if (caCol  >= 0 && calcium) newRow[caCol]  = calcium;
-  if (tdsCol >= 0 && tds)     newRow[tdsCol] = tds;
-  if (updCol >= 0)             newRow[updCol] = tsStr;
-  if (srcCol >= 0)             newRow[srcCol] = source || '';
-  sheet.appendRow(newRow);
 }
 
 // ─── EQUIPMENT CHECKS ────────────────────────────────────────

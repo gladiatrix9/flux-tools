@@ -110,7 +110,7 @@ function equipFilterNote(pool, psi) {
   const v = parseFloat(psi);
   if (!clean || isNaN(v)) return clean ? '' : 'No clean pressure logged yet — log one under "As needed" the next time Lucid cleans the cartridge.';
   const base = parseFloat(clean.value);
-  if (isNaN(base)) return '';
+  if (isNaN(base)) return 'Cartridge last cleaned ' + clean.date + ', with no clean pressure logged. Log this reading as the clean pressure under "As needed" if it\'s the first one since.';
   const rise = Math.round((v - base) * 10) / 10;
   if (rise >= 10) return '⚠ ' + rise + ' PSI above clean (' + base + ') — cartridge needs cleaning. Mark Issue and report to Dini or Lucid.';
   return rise + ' PSI above clean (' + base + ') — OK.';

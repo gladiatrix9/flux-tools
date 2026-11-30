@@ -26,7 +26,8 @@ function calc(poolId) {
   const tempV   = num('temp');
   const freeD   = num('free');
   const combD   = num('combined');
-  const phV     = num('ph');
+  const phRaw   = num('ph');                       // Taylor color match, as entered
+  const phV     = isNaN(phRaw) ? NaN : Math.round((phRaw - TAYLOR_PH_OFFSET) * 10) / 10;
   const ipsPhV  = num('ipsph');
   const alkD    = num('alk');
   const orpV    = num('orp');
@@ -228,7 +229,7 @@ function calc(poolId) {
     else if (phV >= r.warnLow && phV <= r.warnHigh) st = 'warn';
     else                                             st = 'alert';
     statuses.push(st);
-    setChip(`${poolId}-ph-result`, phV.toFixed(1), st);
+    setChip(`${poolId}-ph-result`, `${phV.toFixed(1)} <span class="chip-sub">(Taylor ${phRaw.toFixed(1)} − ${TAYLOR_PH_OFFSET})</span>`, st);
 
     // Calibration check: IPS display vs Taylor (ground truth).
     if (!isNaN(ipsPhV)) {
@@ -237,7 +238,7 @@ function calc(poolId) {
         phCalNeeded = true;
         hints.phCal = { from: Math.round(ipsPhV * 10) / 10, to: Math.round(phV * 10) / 10 };
         actions.push({ st: 'warn', pri: 1, label: 'pH calibration', msg:
-          `The IPS controller reads pH ${ipsPhV.toFixed(1)}, but your Taylor test reads ${phV.toFixed(1)}. <strong>Calibrate the controller to ${phV.toFixed(1)}</strong> before adding any pH chemicals — it has been dosing acid against the wrong number.` + howtoInline('phCal') });
+          `The IPS controller reads pH ${ipsPhV.toFixed(1)}, but your Taylor test works out to ${phV.toFixed(1)} (${phRaw.toFixed(1)} on the color match, minus ${TAYLOR_PH_OFFSET}). <strong>Calibrate the controller to ${phV.toFixed(1)}</strong> before adding any pH chemicals — it has been dosing acid against the wrong number.` + howtoInline('phCal') });
       }
     }
 
@@ -358,7 +359,7 @@ function calc(poolId) {
             lsiExpectedCold = true;
           }
         } else {
-          msg = `LSI is ${lsiStr} (corrosive), but pH, TA, temp and CH (${calcium} ppm) don't explain it. Re-check the CH/TDS values in Weekly Parameters, then flag to Dini.`;
+          msg = `LSI is ${lsiStr} (corrosive), but pH, TA, temp and CH (${calcium} ppm) don't explain it. Check the CH/TDS on the Lucid tab, then flag to Dini.`;
         }
         actions.push({ st: lsiExpectedCold ? 'lsi-note' : 'warn', pri: 2, label: lsiExpectedCold ? 'LSI' : 'LSI too low', msg });
         lsiNoStatus = lsiExpectedCold;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Flux · Daily Water Testing</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=15">
 <link rel="stylesheet" href="/service/css/nav.css?v=2">
 </head>
 <body>
@@ -305,133 +305,65 @@
   <div class="weekly-intro">
     <div class="howto-intro-icon">📆</div>
     <div class="weekly-intro-text">
-      <strong>For Lucid Pool &amp; Spa.</strong> Enter CH and TDS from each Monday visit, and log the longer-term work below (sensor cleaning, tube changes, annual service) so the team knows when it was last done. They feed the <strong>LSI (Langelier Saturation Index)</strong> for each pool. CYA is fixed at 0 — Flux is an indoor facility with no UV exposure.
+      <strong>For Lucid Pool &amp; Spa.</strong> CH and TDS come straight from Lucid's emailed service reports, so there's nothing to enter here. They feed the <strong>LSI (Langelier Saturation Index)</strong> for each pool. Log longer-term work below (sensor cleaning, tube changes, annual service) so the team knows when it was last done. Work described in Lucid's emails, like filter cleaning, is logged automatically. CYA is fixed at 0 (indoor facility, no UV exposure).
     </div>
-  </div>
-
-  <div class="eq-staff-bar">
-    <label for="weekly-staff">Recorded By <span style="color:var(--alert)">*</span></label>
-    <select id="weekly-staff"></select>
-    <span class="eq-staff-hint" id="weekly-staff-hint">Select your name to start.</span>
-    <span id="weekly-staff-msg" style="display:none;color:var(--alert)">Please select your name before saving.</span>
   </div>
 
   <div class="weekly-pool-grid">
 
     <div class="weekly-pool-header">
       <div class="wph-pool">Pool</div>
-      <div class="wph-field">Calcium Hardness (ppm)<div class="wph-target">Target 150–250</div></div>
-      <div class="wph-field">TDS (ppm)<div class="wph-target">Target &lt; 1,500</div></div>
-      <div class="wph-updated">Last Updated</div>
+      <div class="wph-field">Total Hardness (ppm)</div>
+      <div class="wph-field">TDS (ppm)</div>
+      <div class="wph-updated">Lucid report</div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-sl-hot">
       <div class="wpr-label"><span class="wpr-room">Social Lounge</span><span class="wpr-type hot">HOT</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-sl-hot-calcium" oninput="weeklyPoolChange('sl-hot','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-sl-hot-tds" oninput="weeklyPoolChange('sl-hot','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-sl-hot-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-sl-hot-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-sl-hot-calcium">—</div>
+      <div class="wpr-value" id="wpr-sl-hot-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-sl-hot-updated">—</div></div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-sl-cold">
       <div class="wpr-label"><span class="wpr-room">Social Lounge</span><span class="wpr-type cold">COLD</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-sl-cold-calcium" oninput="weeklyPoolChange('sl-cold','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-sl-cold-tds" oninput="weeklyPoolChange('sl-cold','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-sl-cold-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-sl-cold-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-sl-cold-calcium">—</div>
+      <div class="wpr-value" id="wpr-sl-cold-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-sl-cold-updated">—</div></div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-eq-hot">
       <div class="wpr-label"><span class="wpr-room">Equinox</span><span class="wpr-type hot">HOT</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-eq-hot-calcium" oninput="weeklyPoolChange('eq-hot','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-eq-hot-tds" oninput="weeklyPoolChange('eq-hot','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-eq-hot-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-eq-hot-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-eq-hot-calcium">—</div>
+      <div class="wpr-value" id="wpr-eq-hot-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-eq-hot-updated">—</div></div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-eq-cold">
       <div class="wpr-label"><span class="wpr-room">Equinox</span><span class="wpr-type cold">COLD</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-eq-cold-calcium" oninput="weeklyPoolChange('eq-cold','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-eq-cold-tds" oninput="weeklyPoolChange('eq-cold','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-eq-cold-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-eq-cold-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-eq-cold-calcium">—</div>
+      <div class="wpr-value" id="wpr-eq-cold-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-eq-cold-updated">—</div></div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-so-hot">
       <div class="wpr-label"><span class="wpr-room">Solstice</span><span class="wpr-type hot">HOT</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-so-hot-calcium" oninput="weeklyPoolChange('so-hot','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-so-hot-tds" oninput="weeklyPoolChange('so-hot','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-so-hot-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-so-hot-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-so-hot-calcium">—</div>
+      <div class="wpr-value" id="wpr-so-hot-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-so-hot-updated">—</div></div>
     </div>
 
     <div class="weekly-pool-row" id="wpr-so-cold">
       <div class="wpr-label"><span class="wpr-room">Solstice</span><span class="wpr-type cold">COLD</span></div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="1000" placeholder="—"
-          id="wpr-so-cold-calcium" oninput="weeklyPoolChange('so-cold','calcium',this.value)">
-      </div>
-      <div class="wpr-input-wrap">
-        <input class="wpr-input" type="number" min="0" max="9999" placeholder="—"
-          id="wpr-so-cold-tds" oninput="weeklyPoolChange('so-cold','tds',this.value)">
-      </div>
-      <div class="wpr-updated-wrap">
-        <div class="wpr-updated" id="wpr-so-cold-updated">—</div>
-        <div class="wpr-discrepancy" id="wpr-so-cold-discrepancy" style="display:none">⚠ differs from log</div>
-      </div>
+      <div class="wpr-value" id="wpr-so-cold-calcium">—</div>
+      <div class="wpr-value" id="wpr-so-cold-tds">—</div>
+      <div class="wpr-updated-wrap"><div class="wpr-updated" id="wpr-so-cold-updated">—</div></div>
     </div>
 
   </div>
 
-  <div class="weekly-save-row">
-    <button class="weekly-save-btn" id="weekly-save-btn" onclick="weeklyParamsSave()">
-      Save CH &amp; TDS to Sheet
-    </button>
-    <span class="weekly-save-status" id="weekly-save-status"></span>
-  </div>
-
   <div class="weekly-note">
-    Saving here updates the <strong>LSI calculation</strong> on each pool's card in Log Results immediately. Lucid updates these on Mondays — hosts enter them in this tab on Tuesdays if Lucid has not already done so. If a host corrects a pool's CH or TDS during a daily test, that becomes the active value for LSI right away; if it ends up different from what's recorded here, you'll see a <span style="color:var(--alert);font-weight:600;">⚠ differs from log</span> note next to that pool until it's reconciled.
+    These are the latest numbers from Lucid's service report emails, which import automatically every morning. The LSI on each pool card uses them.
   </div>
 
   <div class="ref-section" style="margin-top:2rem">
@@ -442,6 +374,12 @@
     <div class="bp-grid" style="margin-bottom:1rem;">
       <div class="bp-item">Tap <strong>Done</strong> for anything you did on this visit and add a short note, then save that section. Anything coming due shows on the team's Daily Update as a reminder to check in with Lucid.</div>
     </div>
+  <div class="eq-staff-bar">
+    <label for="weekly-staff">Recorded By <span style="color:var(--alert)">*</span></label>
+    <select id="weekly-staff"></select>
+    <span class="eq-staff-hint" id="weekly-staff-hint">Select your name to start.</span>
+    <span id="weekly-staff-msg" style="display:none;color:var(--alert)">Please select your name before saving.</span>
+  </div>
     <div id="lucid-sections"></div>
   </div>
 
@@ -464,8 +402,7 @@
   <main>
     <div class="tuesday-banner" id="tuesday-banner" style="display:none">
       <div class="tuesday-banner-icon">📋</div>
-      <div class="tuesday-banner-text"><strong>CH and TDS not updated since last week.</strong> Lucid usually enters them after their Monday visit. If they haven't, enter their numbers on the Lucid tab. Logs still save in the meantime, using last week's numbers.</div>
-      <button class="tuesday-banner-btn" onclick="switchTab('weekly')">Go to Lucid tab →</button>
+      <div class="tuesday-banner-text"></div>
     </div>
 
     <div class="equip-due-banner" id="equip-due-banner" style="display:none">
@@ -1063,7 +1000,7 @@
           <ul>
             <li>Run daily Taylor K-2006 tests: pH, FC, CC, TA — plus log temp and ORP</li>
             <li>Log all readings in the Log tab</li>
-            <li>Compare Taylor pH to IPS controller — calibrate the controller if they differ by 0.2+</li>
+            <li>Compare Taylor pH (minus 0.3) to the IPS controller — calibrate the controller if they differ by 0.2+</li>
             <li>Adjust the ORP1 set level 5 mV when the Log tab says to (once per pool per day)</li>
             <li>Do the daily / weekly / monthly checks on the Equipment tab</li>
             <li>Add Hasachlor for low FC (per dosing chart)</li>
@@ -1109,14 +1046,14 @@
 
 <script src="js/config.js?v=11"></script>
 <script src="/service/js/nav.js?v=3"></script>
-<script src="js/reference-data.js?v=11"></script>
-<script src="js/ips-howto.js?v=11"></script>
+<script src="js/reference-data.js?v=12"></script>
+<script src="js/ips-howto.js?v=12"></script>
 <script src="js/lsi-calc.js?v=11"></script>
-<script src="js/pool-calc.js?v=11"></script>
-<script src="js/daily-log.js?v=13"></script>
-<script src="js/wizard-engine.js?v=11"></script>
-<script src="js/weekly-params.js?v=14"></script>
-<script src="js/equipment-checks.js?v=14"></script>
+<script src="js/pool-calc.js?v=12"></script>
+<script src="js/daily-log.js?v=14"></script>
+<script src="js/wizard-engine.js?v=12"></script>
+<script src="js/weekly-params.js?v=15"></script>
+<script src="js/equipment-checks.js?v=15"></script>
 
 </body>
 </html>

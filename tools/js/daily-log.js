@@ -51,6 +51,7 @@ async function savePool(poolId) {
     combined_drops:     combD,
     combined_ppm:       combD ? (parseFloat(combD) * 0.2).toFixed(1) : '',
     ph:                 g(`${poolId}-ph`),
+    ph_corrected:       g(`${poolId}-ph`) ? (parseFloat(g(`${poolId}-ph`)) - TAYLOR_PH_OFFSET).toFixed(1) : '',
     alk_drops:          alkD,
     alk_ppm:            alkD  ? (parseFloat(alkD) * 10).toFixed(0) : '',
     orp:                g(`${poolId}-orp`),
@@ -81,25 +82,6 @@ async function savePool(poolId) {
       markPoolSaved(poolId);
       if (typeof equipRecordLocal === 'function') equipRecordLocal(payload.staff, payload.adjustments);
       if (typeof equipNudge === 'function') equipNudge(payload.staff);
-
-      // If this save's CH/TDS differ from what we last loaded for Pool
-      // State, the backend just recorded a 'daily-override' — mirror that
-      // locally so the discrepancy badge updates without a page refresh.
-      if (payload.calcium || payload.tds) {
-        _poolStateParams = _poolStateParams || {};
-        const prev = _poolStateParams[poolId] || {};
-        const changed = (payload.calcium && String(payload.calcium) !== String(prev.calcium || '')) ||
-                        (payload.tds     && String(payload.tds)     !== String(prev.tds     || ''));
-        if (changed) {
-          _poolStateParams[poolId] = {
-            calcium: payload.calcium || prev.calcium || '',
-            tds:     payload.tds     || prev.tds     || '',
-            updated: new Date().toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }),
-            source:  'daily-override',
-          };
-          checkDiscrepancies();
-        }
-      }
 
       setTimeout(() => {
         if (btn) { btn.textContent = 'Save to Sheet'; btn.className = 'save-btn'; btn.disabled = false; }
@@ -210,12 +192,12 @@ async function fetchTodayStatus() {
 
 
 // ─── NAME FIRST ──────────────────────────────────────────────
-// Nothing on the Log, Weekly Parameters or Equipment tab can be filled in
+// Nothing on the Log tab, the Lucid work log or the Equipment tab can be filled in
 // until a name is picked. All three name boxes stay in sync with
 // #session-staff, so that one decides.
 const NAME_LOCKS = [
   { box: '#panel-log > main',                                          hint: 'log-staff-hint',    sel: 'session-staff' },
-  { box: '#panel-weekly .weekly-pool-grid, #panel-weekly .weekly-save-row, #lucid-sections', hint: 'weekly-staff-hint', sel: 'weekly-staff' },
+  { box: '#lucid-sections',                                            hint: 'weekly-staff-hint', sel: 'weekly-staff' },
   { box: '#equip-sections, #equip-settings',                           hint: 'equip-staff-hint',  sel: 'equip-staff' },
 ];
 function applyNameLocks() {

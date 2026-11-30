@@ -10,9 +10,9 @@ const WIZ_STEPS = [
     { field:'combined', label:'Combined Chlorine',   hint:'same tube + R-0003 — once daily, midday or peak load',
     unit:'drops', itype:'number',            imin:'0',   imax:'99',
     instr:'<ol class="wiz-steps-ol"><li>Using the <strong>same tube from the Free Chlorine step</strong> — do not dump.</li><li>Add <strong>5 drops R-0003</strong> (hold dropper completely vertical). Swirl to mix.</li><li>If the sample turns pink again, combined chlorine is present.</li><li>Add <strong>R-0871 drop by drop</strong> (hold completely vertical), swirling and counting after each drop, until colorless.</li><li>At the endpoint: add one confirming drop. If clear, stop. If pink returns, keep titrating.</li><li>If the sample stays clear after R-0003, enter 0.</li></ol>' },
-  { field:'ph',       label:'pH',                  hint:'color match — enter directly',
+  { field:'ph',       label:'pH',                  hint:'color match — enter what you see; the tool subtracts 0.3',
     unit:'',      itype:'number', istep:'0.1', imin:'6.8', imax:'8.4',
-    instr:'<ol class="wiz-steps-ol"><li>Fill a <strong>fresh large tube to the 44 mL mark</strong> with pool water.</li><li>Add <strong>5 drops R-0004</strong> (hold dropper completely vertical).</li><li>Cap the tube and invert gently to mix — do not shake.</li><li>Compare the color to the <strong>pH comparator block</strong> in natural light, holding against a white background.</li><li>Enter the matching pH value below.</li></ol>' },
+    instr:'<ol class="wiz-steps-ol"><li>Fill a <strong>fresh large tube to the 44 mL mark</strong> with pool water.</li><li>Add <strong>5 drops R-0004</strong> (hold dropper completely vertical).</li><li>Cap the tube and invert gently to mix — do not shake.</li><li>Compare the color to the <strong>pH comparator block</strong> in natural light, holding against a white background.</li><li>Enter the matching pH value below, exactly as it reads. Our Taylor kit reads about 0.3 higher than Lucid\'s meter, so the tool subtracts 0.3 for you.</li></ol>' },
   { field:'alk',      label:'Total Alkalinity',    hint:'R-0009 drops × 10 = ppm TA',
     unit:'drops', itype:'number',            imin:'0',   imax:'30',
     instr:'<ol class="wiz-steps-ol"><li>Fill the large tube to the <strong>25 mL mark.</strong></li><li>Add <strong>2 drops R-0007,</strong> then <strong>5 drops R-0008.</strong></li><li>The sample will turn <strong>green.</strong></li><li>Add <strong>R-0009 drop by drop</strong> (hold dropper completely vertical), swirling after each drop, until the color changes to <strong>red.</strong></li><li>At the endpoint: add one confirming drop. If color holds, stop. If it returns to green, keep titrating.</li><li>Enter your drop count — drop count × 10 = ppm TA.</li></ol>' },
@@ -181,25 +181,15 @@ function wizRenderReview(pid) {
   const caVal  = document.getElementById(pid+'-calcium')?.value || '';
   const tdsVal = document.getElementById(pid+'-tds')?.value || '';
   const caUpd  = document.getElementById(pid+'-chtds-updated')?.textContent || '';
-  const updTag = caUpd ? ' <span class="wiz-chtds-upd">(last updated '+fmtDay(caUpd)+')</span>' : '';
-  const chRow  =
+  const updTag = caUpd ? ' <span class="wiz-chtds-upd">(Lucid report '+fmtDay(caUpd+'T12:00')+')</span>' : '';
+  const roRow  = (label, v) =>
     '<div class="wiz-review-row wiz-chtds-row">'+
-      '<span class="wiz-review-label wiz-chtds-label">Calcium Hardness'+updTag+'</span>'+
-      '<div class="wiz-chtds-cell">'+
-        '<input class="wiz-chtds-input" type="number" value="'+caVal+'" placeholder="—"'+
-          ' oninput="chtdsUpdate(\''+pid+'\',\'calcium\',this.value)">'+
-        '<span class="wiz-chtds-unit">ppm</span>'+
-      '</div>'+
+      '<span class="wiz-review-label wiz-chtds-label">'+label+updTag+'</span>'+
+      '<div class="wiz-chtds-cell"><span class="wiz-chtds-val">'+(v || '—')+'</span>'+
+        '<span class="wiz-chtds-unit">ppm</span></div>'+
     '</div>';
-  const tdsRow =
-    '<div class="wiz-review-row wiz-chtds-row">'+
-      '<span class="wiz-review-label wiz-chtds-label">TDS'+updTag+'</span>'+
-      '<div class="wiz-chtds-cell">'+
-        '<input class="wiz-chtds-input" type="number" value="'+tdsVal+'" placeholder="—"'+
-          ' oninput="chtdsUpdate(\''+pid+'\',\'tds\',this.value)">'+
-        '<span class="wiz-chtds-unit">ppm</span>'+
-      '</div>'+
-    '</div>';
+  const chRow  = roRow('Total Hardness', caVal);
+  const tdsRow = roRow('TDS', tdsVal);
   stepEl.innerHTML =
     '<div class="wiz-review-title">Review readings</div>'+
     rows+

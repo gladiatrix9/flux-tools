@@ -149,6 +149,7 @@ main { max-width: 1000px; margin: 0 auto; padding: 1.75rem 1.5rem 3rem; }
 .input-unit { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--muted); white-space: nowrap; }
 
 .result-chip { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 0.28rem 0.65rem; font-family: 'DM Mono', monospace; font-size: 0.78rem; font-weight: 500; min-width: 80px; justify-content: center; transition: background 0.2s, color 0.2s; white-space: nowrap; }
+.result-chip .chip-sub { font-size: 0.62rem; opacity: 0.75; }
 .result-chip.empty { background: #f0ece6; color: var(--muted); }
 .result-chip.ok    { background: var(--ok-bg); color: var(--ok); }
 .result-chip.warn  { background: var(--warn-bg); color: var(--warn); }
@@ -551,13 +552,14 @@ footer { background: var(--navy); color: rgba(255,255,255,0.3); text-align: cent
 .wpr-type.hot  { background: var(--salmon); color: white; }
 .wpr-type.cold { background: var(--navy);   color: white; }
 .wpr-input-wrap { padding-right: 0.75rem; }
+.wpr-value { font-family: 'DM Mono', monospace; font-size: 0.9rem; color: var(--text); }
+.wiz-chtds-val { font-family: 'DM Mono', monospace; font-size: 0.85rem; color: var(--text); }
 .wpr-input { width: 85px; border: 1.5px solid var(--border); border-radius: 6px;
   padding: 0.3rem 0.5rem; font-family: 'DM Mono', monospace; font-size: 0.82rem;
   background: white; color: var(--text); outline: none; -webkit-appearance: none; }
 .wpr-input:focus { border-color: var(--navy); }
 .wpr-updated-wrap { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-.wpr-updated { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--muted);
-  font-style: italic; }
+.wpr-updated { font-family: 'DM Mono', monospace; font-size: 0.62rem; color: var(--muted); }
 .wpr-discrepancy { font-family: 'DM Mono', monospace; font-size: 0.58rem; color: var(--alert);
   font-weight: 600; margin-top: 3px; cursor: help; }
 @media (max-width: 540px) {
