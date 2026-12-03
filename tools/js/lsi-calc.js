@@ -63,7 +63,7 @@ function updateLSIChip(poolId, lsi) {
     el.className = 'lsi-chip empty';
     const ca  = document.getElementById(poolId+'-calcium')?.value;
     const tds = document.getElementById(poolId+'-tds')?.value;
-    const msg = (!ca || !tds) ? '— enter CH &amp; TDS in Weekly Parameters' : '— complete test to calculate';
+    const msg = (!ca || !tds) ? '— waiting for Lucid CH &amp; TDS' : '— complete test to calculate';
     el.innerHTML = '<span class="chip-dot"></span>' + msg;
     return;
   }

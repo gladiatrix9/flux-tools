@@ -215,7 +215,7 @@
       <div class="step">
         <div class="step-num">3</div>
         <div class="step-body">
-          <div class="step-action">Compare the color to the pH comparator block in natural light. <strong>If the color falls between two values, take the average</strong> (e.g. between 7.4 and 7.6 = record 7.5). Enter the reading in the log.</div>
+          <div class="step-action">Compare the color to the pH comparator block in natural light. <strong>If the color falls between two values, take the average</strong> (e.g. between 7.4 and 7.6 = record 7.5). Enter the reading in the log <strong>as you see it</strong>. Our kit reads about 0.3 higher than Lucid's meter, so the tool shows an <strong>adjusted pH</strong> (0.3 lower), the same way it turns drop counts into ppm.</div>
           <div style="margin-top:0.65rem;">
             <div style="font-family:'DM Mono',monospace; font-size:0.6rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:0.3rem;">pH Color Reference</div>
             <div class="ph-scale">
@@ -458,7 +458,7 @@
             <input type="number" id="sl-hot-calcium" style="display:none">
             <input type="number" id="sl-hot-tds" style="display:none">
             <span id="sl-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="sl-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="sl-hot-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="sl-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="sl-hot-actions"></div>
           </div></div>
@@ -506,7 +506,7 @@
             <input type="number" id="sl-cold-calcium" style="display:none">
             <input type="number" id="sl-cold-tds" style="display:none">
             <span id="sl-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="sl-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="sl-cold-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="sl-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="sl-cold-actions"></div>
           </div></div>
@@ -559,7 +559,7 @@
             <input type="number" id="eq-hot-calcium" style="display:none">
             <input type="number" id="eq-hot-tds" style="display:none">
             <span id="eq-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="eq-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="eq-hot-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="eq-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="eq-hot-actions"></div>
           </div></div>
@@ -607,7 +607,7 @@
             <input type="number" id="eq-cold-calcium" style="display:none">
             <input type="number" id="eq-cold-tds" style="display:none">
             <span id="eq-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="eq-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="eq-cold-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="eq-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="eq-cold-actions"></div>
           </div></div>
@@ -660,7 +660,7 @@
             <input type="number" id="so-hot-calcium" style="display:none">
             <input type="number" id="so-hot-tds" style="display:none">
             <span id="so-hot-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="so-hot-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="so-hot-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="so-hot-overall">Awaiting input</span>
             <div class="pool-actions" id="so-hot-actions"></div>
           </div></div>
@@ -708,7 +708,7 @@
             <input type="number" id="so-cold-calcium" style="display:none">
             <input type="number" id="so-cold-tds" style="display:none">
             <span id="so-cold-chtds-updated" style="display:none"></span>
-            <span class="lsi-chip empty" id="so-cold-lsi"><span class="chip-dot"></span>— enter CH &amp; TDS</span>
+            <span class="lsi-chip empty" id="so-cold-lsi"><span class="chip-dot"></span>— waiting for Lucid CH &amp; TDS</span>
             <span class="overall-chip empty" id="so-cold-overall">Awaiting input</span>
             <div class="pool-actions" id="so-cold-actions"></div>
           </div></div>
@@ -780,7 +780,7 @@
         </thead>
         <tbody>
           <tr>
-            <td><span class="ov-param-name">LSI</span><div class="ov-param-desc">A calculated index of overall water balance — accounts for pH, calcium, alkalinity, temperature, and TDS. The single best indicator of whether water is balanced, scaling, or corrosive. Requires CH and TDS from Lucid's weekly readings to calculate.</div></td>
+            <td><span class="ov-param-name">LSI</span><div class="ov-param-desc">A calculated index of overall water balance — accounts for pH, calcium, alkalinity, temperature, and TDS. The single best indicator of whether water is balanced, scaling, or corrosive. Uses CH and TDS from Lucid's emailed service reports.</div></td>
             <td><span class="ov-target">0.0 ±0.2<br><span style="font-size:0.65rem;opacity:0.7;">(alert at ±0.3)</span></span></td>
             <td><span class="ov-badge auto">Auto-calc</span></td>
             <td><span class="ov-how"><strong>Low (&lt; –0.3):</strong> raise pH, TA, or CH to nudge LSI toward 0. Check which parameter is pulling it low.<br><strong>High (&gt; +0.3):</strong> lower pH slightly with muriatic acid. If persistent, flag to Dini — a partial drain may be needed and hosts don't drain pools.</span></td>
@@ -810,13 +810,13 @@
             <td><span class="ov-how"><strong>Low:</strong> add sodium bicarbonate per dosing chart. Watch pH after — bicarb raises both TA and pH.<br><strong>High:</strong> lower slowly with small acid additions while monitoring pH.</span></td>
           </tr>
           <tr>
-            <td><span class="ov-param-name">Calcium Hardness</span><div class="ov-param-desc">Dissolved calcium concentration. Too little and water pulls calcium from surfaces, etching plaster and tile. Too much and calcium deposits as cloudy scale. Updated weekly from Lucid's Monday readings and used in the LSI calculation.</div></td>
+            <td><span class="ov-param-name">Calcium Hardness</span><div class="ov-param-desc">Dissolved calcium concentration. Too little and water pulls calcium from surfaces, etching plaster and tile. Too much and calcium deposits as cloudy scale. Comes from Lucid's emailed service reports and is used in the LSI calculation.</div></td>
             <td><span class="ov-target">150 – 250 ppm</span></td>
             <td><span class="ov-badge lucid">Lucid + You</span></td>
             <td><span class="ov-how"><strong>Low:</strong> add anhydrous CaCl₂ per dosing chart (pre-dissolve fully in a bucket first; add slowly with pumps on).<br><strong>High:</strong> no on-site fix — log and flag to Dini so Lucid can address on their next visit.</span></td>
           </tr>
           <tr>
-            <td><span class="ov-param-name">TDS</span><div class="ov-param-desc">Total Dissolved Solids — cumulative build-up of minerals, chemicals, and organics. As TDS climbs, sanitizer efficiency drops and water clarity suffers. Updated weekly from Lucid's Monday readings and used in the LSI calculation.</div></td>
+            <td><span class="ov-param-name">TDS</span><div class="ov-param-desc">Total Dissolved Solids — cumulative build-up of minerals, chemicals, and organics. As TDS climbs, sanitizer efficiency drops and water clarity suffers. Comes from Lucid's emailed service reports and is used in the LSI calculation.</div></td>
             <td><span class="ov-target">&lt; 1,500 ppm</span></td>
             <td><span class="ov-badge lucid">Lucid</span></td>
             <td><span class="ov-how"><strong>High:</strong> no on-site fix — flag to Dini. Lucid will manage any partial drain and refill needed.</span></td>
@@ -1006,8 +1006,7 @@
             <li>Add Hasachlor for low FC (per dosing chart)</li>
             <li>Add sodium bicarbonate for low TA (per dosing chart)</li>
             <li>Add muriatic acid if pH remains high after circulating (2 oz or more only)</li>
-            <li>If Lucid hasn't entered CH and TDS after their Monday visit, enter their numbers on the Lucid tab</li>
-            <li>Flag to Dini for CC above 0, equipment issues, high TDS, high CH, or anything unusual</li>
+                        <li>Flag to Dini for CC above 0, equipment issues, high TDS, high CH, or anything unusual</li>
           </ul>
         </div>
       </div>
@@ -1029,9 +1028,8 @@
         </div>
         <div class="role-card-body">
           <ul>
-            <li>Monday visits: measure and record CH, TDS, and full water audit</li>
-            <li>Hosts enter Lucid's CH and TDS readings on Tuesday — these feed the LSI calculation for the week</li>
-            <li>Zach &amp; Nate: professional chemical treatment, shocking, and equipment servicing</li>
+            <li>Regular visits: measure CH, TDS and a full water audit; their emailed reports feed the LSI automatically</li>
+                        <li>Zach &amp; Nate: professional chemical treatment, shocking, and equipment servicing</li>
             <li>Contact via Dini for anything requiring professional intervention</li>
           </ul>
         </div>
@@ -1048,7 +1046,7 @@
 <script src="/service/js/nav.js?v=3"></script>
 <script src="js/reference-data.js?v=14"></script>
 <script src="js/ips-howto.js?v=14"></script>
-<script src="js/lsi-calc.js?v=11"></script>
+<script src="js/lsi-calc.js?v=12"></script>
 <script src="js/pool-calc.js?v=14"></script>
 <script src="js/daily-log.js?v=16"></script>
 <script src="js/wizard-engine.js?v=14"></script>

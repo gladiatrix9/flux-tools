@@ -111,10 +111,14 @@ function lucidOrder(pid) { const i = LUCID_POOL_ORDER.indexOf(pid); return i < 0
 // Turns one email into { rows, work }: one row per pool (or one "visit
 // note" row), plus any equipment work it describes.
 function lucidParseMessage(m, tz) {
-  const text = lucidText(m.getBody() || m.getPlainBody());
   const subject = m.getSubject();
+  const text = lucidText(m.getBody() || m.getPlainBody());
   const emailDate = Utilities.formatDate(m.getDate(), tz, 'yyyy-MM-dd HH:mm');
-  const type = /Work Order Email/i.test(text) ? 'Work order' : /Service Email/i.test(text) ? 'Service report' : 'Other';
+  // The "Service Email" / "Work Order Email" banner is only in the plain-text
+  // version, so check that and the subject.
+  const plain = String(m.getPlainBody() || '') + ' ' + subject;
+  const type = /Work Order Email|is complete!/i.test(plain) ? 'Work order'
+             : /Service Email|Service Report/i.test(plain) ? 'Service report' : 'Other';
 
   // Date of service / completion (falls back to the email date)
   let svcDate = Utilities.formatDate(m.getDate(), tz, 'yyyy-MM-dd'), svcTime = '';
@@ -286,6 +290,14 @@ function lucidChemicals(s) {
   let m;
   while ((m = re.exec(t))) out.push(m[1] + ' ' + m[2] + ' ' + m[3].trim());
   return out.length ? out.join('; ') : t;
+}
+
+// Clears the Lucid Reports tab and re-imports every email (use after a
+// change to how emails are read). Work-log entries aren't duplicated.
+function rebuildLucidReports() {
+  const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(LUCID_SHEET);
+  if (sh) sh.clear();
+  return importLucidReports();
 }
 
 // Run once: imports new Lucid reports every morning around 6am.
