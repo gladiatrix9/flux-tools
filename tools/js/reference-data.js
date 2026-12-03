@@ -73,10 +73,13 @@ const PH_CAL_THRESHOLD = 0.2;
 
 // Our Taylor color-match pH reads about 0.3 higher than Lucid's electronic
 // meter (Nov 2026: 213 same-day pairs, average +0.27, median +0.28; next-day
-// pairs average +0.31). Hosts subtract this from the color match and
-// enter the adjusted number, which is also what they calibrate the IPS
-// controller to. The tool uses the entered pH as-is (no second subtraction).
+// pairs average +0.31). Hosts enter the color match as they see it; the
+// tool applies this once, in adjustedPh(), and everything downstream
+// (ranges, LSI, dosing, controller calibration) uses the adjusted value.
 const TAYLOR_PH_OFFSET = 0.3;
+function adjustedPh(read) {
+  return isNaN(read) ? NaN : Math.round((read - TAYLOR_PH_OFFSET) * 10) / 10;
+}
 
 // Latest Equipment Checks entries, keyed "itemId|poolId" — filled by
 // equipment-checks.js on load. Used for the once-a-day ORP guardrail

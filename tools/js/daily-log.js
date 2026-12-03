@@ -51,6 +51,7 @@ async function savePool(poolId) {
     combined_drops:     combD,
     combined_ppm:       combD ? (parseFloat(combD) * 0.2).toFixed(1) : '',
     ph:                 g(`${poolId}-ph`),
+    ph_adjusted:        g(`${poolId}-ph`) ? adjustedPh(parseFloat(g(`${poolId}-ph`))).toFixed(1) : '',
     alk_drops:          alkD,
     alk_ppm:            alkD  ? (parseFloat(alkD) * 10).toFixed(0) : '',
     orp:                g(`${poolId}-orp`),

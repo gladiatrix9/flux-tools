@@ -26,7 +26,10 @@ function calc(poolId) {
   const tempV   = num('temp');
   const freeD   = num('free');
   const combD   = num('combined');
-  const phV     = num('ph');   // already adjusted by the host (Taylor color match − TAYLOR_PH_OFFSET)
+  // Hosts enter the Taylor color match as they see it (like drop counts);
+  // the tool converts it to the adjusted pH, the same way drops become ppm.
+  const phRead  = num('ph');
+  const phV     = adjustedPh(phRead);
   const ipsPhV  = num('ipsph');
   const alkD    = num('alk');
   const orpV    = num('orp');
@@ -228,7 +231,7 @@ function calc(poolId) {
     else if (phV >= r.warnLow && phV <= r.warnHigh) st = 'warn';
     else                                             st = 'alert';
     statuses.push(st);
-    setChip(`${poolId}-ph-result`, phV.toFixed(1), st);
+    setChip(`${poolId}-ph-result`, phV.toFixed(1) + ' adjusted', st);
 
     // Calibration check: IPS display vs Taylor (ground truth).
     if (!isNaN(ipsPhV)) {
@@ -237,7 +240,7 @@ function calc(poolId) {
         phCalNeeded = true;
         hints.phCal = { from: Math.round(ipsPhV * 10) / 10, to: Math.round(phV * 10) / 10 };
         actions.push({ st: 'warn', pri: 1, label: 'pH calibration', msg:
-          `The IPS controller reads pH ${ipsPhV.toFixed(1)}, but your adjusted Taylor pH is ${phV.toFixed(1)}. <strong>Calibrate the controller to ${phV.toFixed(1)}</strong> before adding any pH chemicals — it has been dosing acid against the wrong number.` + howtoInline('phCal') });
+          `The IPS controller reads pH ${ipsPhV.toFixed(1)}, but the adjusted Taylor pH is ${phV.toFixed(1)} (you read ${phRead.toFixed(1)}; the tool takes off ${TAYLOR_PH_OFFSET}). <strong>Calibrate the controller to ${phV.toFixed(1)}</strong> before adding any pH chemicals — it has been dosing acid against the wrong number.` + howtoInline('phCal') });
       }
     }
 
