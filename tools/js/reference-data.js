@@ -68,13 +68,14 @@ const ORP_SET = {
   cold: { default: 700, step: 5 },
 };
 
-// pH difference (IPS display vs corrected Taylor) that calls for a pH Cal.
+// pH difference (IPS display vs adjusted Taylor) that calls for a pH Cal.
 const PH_CAL_THRESHOLD = 0.2;
 
 // Our Taylor color-match pH reads about 0.3 higher than Lucid's electronic
 // meter (Nov 2026: 213 same-day pairs, average +0.27, median +0.28; next-day
-// pairs average +0.31). The tool subtracts this from the Taylor reading
-// before checking ranges, LSI and controller calibration.
+// pairs average +0.31). Hosts subtract this from the color match and
+// enter the adjusted number, which is also what they calibrate the IPS
+// controller to. The tool uses the entered pH as-is (no second subtraction).
 const TAYLOR_PH_OFFSET = 0.3;
 
 // Latest Equipment Checks entries, keyed "itemId|poolId" — filled by

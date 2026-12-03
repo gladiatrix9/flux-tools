@@ -444,7 +444,7 @@
             <input type="number" step="0.5" id="sl-hot-temp">
             <input type="number" min="0" max="99" id="sl-hot-free">
             <input type="number" min="0" max="99" id="sl-hot-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="sl-hot-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="sl-hot-ph">
             <input type="number" min="0" max="30" id="sl-hot-alk">
             <input type="number" min="0" max="999" id="sl-hot-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="sl-hot-ipsph">
@@ -492,7 +492,7 @@
             <input type="number" step="0.5" id="sl-cold-temp">
             <input type="number" min="0" max="99" id="sl-cold-free">
             <input type="number" min="0" max="99" id="sl-cold-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="sl-cold-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="sl-cold-ph">
             <input type="number" min="0" max="30" id="sl-cold-alk">
             <input type="number" min="0" max="999" id="sl-cold-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="sl-cold-ipsph">
@@ -545,7 +545,7 @@
             <input type="number" step="0.5" id="eq-hot-temp">
             <input type="number" min="0" max="99" id="eq-hot-free">
             <input type="number" min="0" max="99" id="eq-hot-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="eq-hot-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="eq-hot-ph">
             <input type="number" min="0" max="30" id="eq-hot-alk">
             <input type="number" min="0" max="999" id="eq-hot-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="eq-hot-ipsph">
@@ -593,7 +593,7 @@
             <input type="number" step="0.5" id="eq-cold-temp">
             <input type="number" min="0" max="99" id="eq-cold-free">
             <input type="number" min="0" max="99" id="eq-cold-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="eq-cold-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="eq-cold-ph">
             <input type="number" min="0" max="30" id="eq-cold-alk">
             <input type="number" min="0" max="999" id="eq-cold-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="eq-cold-ipsph">
@@ -646,7 +646,7 @@
             <input type="number" step="0.5" id="so-hot-temp">
             <input type="number" min="0" max="99" id="so-hot-free">
             <input type="number" min="0" max="99" id="so-hot-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="so-hot-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="so-hot-ph">
             <input type="number" min="0" max="30" id="so-hot-alk">
             <input type="number" min="0" max="999" id="so-hot-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="so-hot-ipsph">
@@ -694,7 +694,7 @@
             <input type="number" step="0.5" id="so-cold-temp">
             <input type="number" min="0" max="99" id="so-cold-free">
             <input type="number" min="0" max="99" id="so-cold-combined">
-            <input type="number" min="6.8" max="8.4" step="0.1" id="so-cold-ph">
+            <input type="number" min="6.5" max="8.4" step="0.1" id="so-cold-ph">
             <input type="number" min="0" max="30" id="so-cold-alk">
             <input type="number" min="0" max="999" id="so-cold-orp">
             <input type="number" min="6" max="8.4" step="0.1" id="so-cold-ipsph">
@@ -747,7 +747,7 @@
       <div class="ref-section-title">IPS Controller — How To</div>
     </div>
     <div class="bp-grid" style="margin-bottom:1rem;">
-      <div class="bp-item">Your <strong>Taylor test is the ground truth.</strong> The IPS controllers drift, so we calibrate them to match Taylor. Whatever you change, <strong>always finish with the red Auto light on</strong> — the controller doesn't dose anything in standby.</div>
+      <div class="bp-item">Your <strong>Taylor test is the ground truth.</strong> The IPS controllers drift, so we calibrate them to match Taylor. For pH, always use the <strong>adjusted</strong> number: the color match minus 0.3 (our kit reads about 0.3 high compared with Lucid's meter). Whatever you change, <strong>always finish with the red Auto light on</strong> — the controller doesn't dose anything in standby.</div>
     </div>
     <div id="equip-howto"></div>
   </div>
@@ -904,7 +904,7 @@
         </div>
         <div class="issue-body">
           <p>The IPS controller readings drift over time — this is expected behavior, not a failure. That's why we recalibrate regularly. If the Taylor test result differs from the IPS display, the Taylor reading is the ground truth.</p>
-          <p>For pH: enter the IPS pH reading in the Log tab. If it differs from your Taylor reading by 0.2 or more, calibrate the controller to the Taylor value <strong>before</strong> adding any pH chemicals. For chlorine: the Log tab tells you when to adjust the ORP1 set level (5 mV at a time, once a day).</p>
+          <p>For pH: enter the IPS pH reading in the Log tab. If it differs from your adjusted Taylor reading by 0.2 or more, calibrate the controller to the adjusted Taylor value (color match minus 0.3) <strong>before</strong> adding any pH chemicals. For chlorine: the Log tab tells you when to adjust the ORP1 set level (5 mV at a time, once a day).</p>
         </div>
         <div class="issue-action"><strong>What to do:</strong> Steps are on the <strong>Equipment</strong> tab. Always finish with the red Auto light on. If the same pool needs calibrating again the next day, flag to Dini — the sensor probably needs cleaning.</div>
       </div>
@@ -1000,7 +1000,7 @@
           <ul>
             <li>Run daily Taylor K-2006 tests: pH, FC, CC, TA — plus log temp and ORP</li>
             <li>Log all readings in the Log tab</li>
-            <li>Compare Taylor pH (minus 0.3) to the IPS controller — calibrate the controller if they differ by 0.2+</li>
+            <li>Compare adjusted Taylor pH (color match minus 0.3) to the IPS controller — calibrate the controller if they differ by 0.2+</li>
             <li>Adjust the ORP1 set level 5 mV when the Log tab says to (once per pool per day)</li>
             <li>Do the daily / weekly / monthly checks on the Equipment tab</li>
             <li>Add Hasachlor for low FC (per dosing chart)</li>
@@ -1046,12 +1046,12 @@
 
 <script src="js/config.js?v=11"></script>
 <script src="/service/js/nav.js?v=3"></script>
-<script src="js/reference-data.js?v=12"></script>
-<script src="js/ips-howto.js?v=12"></script>
+<script src="js/reference-data.js?v=13"></script>
+<script src="js/ips-howto.js?v=13"></script>
 <script src="js/lsi-calc.js?v=11"></script>
-<script src="js/pool-calc.js?v=12"></script>
-<script src="js/daily-log.js?v=14"></script>
-<script src="js/wizard-engine.js?v=12"></script>
+<script src="js/pool-calc.js?v=13"></script>
+<script src="js/daily-log.js?v=15"></script>
+<script src="js/wizard-engine.js?v=13"></script>
 <script src="js/weekly-params.js?v=15"></script>
 <script src="js/equipment-checks.js?v=15"></script>
 

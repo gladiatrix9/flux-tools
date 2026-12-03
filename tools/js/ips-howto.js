@@ -35,12 +35,12 @@ const IPS_HOWTO = {
   phCal: {
     title: 'Calibrate pH on the IPS controller',
     html:
-      '<p class="hw-note">Your Taylor test, minus 0.3, is the ground truth (our Taylor kit reads about 0.3 higher than Lucid\'s meter). Calibrating tells the controller what the pH really is, so it doses acid correctly.</p>' +
+      '<p class="hw-note">Your <strong>adjusted</strong> Taylor pH (color match minus 0.3) is the ground truth. Our Taylor kit reads about 0.3 higher than Lucid\'s meter, so never calibrate to the raw color match. Calibrating tells the controller what the pH really is, so it doses acid correctly.</p>' +
       '<ol class="hw-steps">' +
         '<li>Take a fresh Taylor pH reading using water from the <strong>sample port</strong> (center valve) on the controller\'s flow cell — not from the pool. Let it run a few seconds first.</li>' +
         '<li>Press <strong>Mode</strong> once. The green <strong>pH standby</strong> light comes on and the displays show dashes. <em>Dosing is paused while you\'re in standby.</em></li>' +
         '<li>Press <strong>pH Cal</strong>. The pH display shows what the controller is reading.</li>' +
-        '<li>Use <strong>▲ / ▼</strong> to change it to <strong>your Taylor reading minus 0.3</strong> (the Log tab shows this number).</li>' +
+        '<li>Use <strong>▲ / ▼</strong> to change it to <strong>your adjusted pH</strong>: the color match minus 0.3, the same number you entered in the Log tab.</li>' +
         '<li>Press <strong>Mode</strong> repeatedly until the red <strong>Auto</strong> light is on.</li>' +
         '<li>Wait 5 minutes and check the display reads close to your Taylor value.</li>' +
         '<li>Log it in the review screen: <strong>IPS read → set to</strong>.</li>' +

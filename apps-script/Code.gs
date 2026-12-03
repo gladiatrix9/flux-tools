@@ -215,7 +215,6 @@ function saveDailyLog(data) {
 
   // Add the "IPS pH" column the first time it's needed.
   ensureHeader(logSheet, 'IPS pH');
-  ensureHeader(logSheet, 'pH (corrected)');
 
   // Build the row dynamically based on the sheet's header row, so adding
   // or reordering columns (e.g. "Pool ID") doesn't silently misalign data.
@@ -250,7 +249,6 @@ function saveDailyLog(data) {
   setCol(['action taken'],           data.action_taken        || '');
   setCol(['pool id'],                data.pool_id             || '');
   setCol(['ips ph'],                 data.ips_ph              || '');
-  setCol(['ph (corrected)'],         data.ph_corrected        || '');
   setCol(['saved at'],               ts);
 
   logSheet.appendRow(row);
