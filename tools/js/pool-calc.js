@@ -302,12 +302,13 @@ function calc(poolId) {
   let lsiNoStatus = false;   // cold plunge, low LSI only from cold water → not a problem
   if (lsi !== null && !isNaN(phV) && !isNaN(alkD)) {
     const lsiHigh = lsi > 0.3;
-    const lsiLow  = lsi < -0.3;
+    const lsiLow  = lsi < 0;      // act as soon as it's on the corrosive side; aim for 0 to +0.3
     const phLow   = phV < 7.4;
     const phHigh  = phV > 7.6;
     const taLow   = alkPpm < 80;
     const lsiStr  = (lsi > 0 ? '+' : '') + lsi.toFixed(2);
     const calFirst = phCalNeeded ? 'After calibrating the controller: ' : '';
+    const lowWord  = lsi < -0.3 ? 'corrosive' : 'just below 0';
     let lsiExpectedCold = false;
 
     if (phCritical && (lsiLow || lsiHigh)) {
@@ -319,35 +320,41 @@ function calc(poolId) {
         const taDelta    = 100 - alkPpm;
         const bikDose    = fmtDry(doses.alk * (taDelta / 10));
         const estPhAfter = Math.min(phV + (taDelta / 10) * 0.1, 7.8);
-        const acidDelta  = Math.max(0, estPhAfter - 7.5);
+        const acidDelta  = Math.max(0, estPhAfter - 7.6);
         const acidDose   = acidDelta >= 0.1 ? fmtLiquid(doses.ph * (acidDelta / 0.1)) : null;
         const acidNote   = acidDose
-          ? ` After 10 min, re-test pH — if above 7.5, add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Auto-feed should then maintain pH; flag to Dini if it does not.`
+          ? ` After 10 min, re-test pH — if above 7.6, add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Auto-feed should then maintain pH; flag to Dini if it does not.`
           : ` After 10 min, re-test pH — auto-feed should maintain it; flag to Dini if pH stays above 7.6.`;
         actions.push({ st: 'warn', pri: 2, label: 'LSI too low — action', msg:
-          `${calFirst}LSI is ${lsiStr} (corrosive). TA and pH both low. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket, add with pumps running.${acidNote}` });
+          `${calFirst}LSI is ${lsiStr} (${lowWord}). TA and pH both low. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket, add with pumps running.${acidNote}` });
 
       } else if (taLow && !phHigh) {
         const taDelta    = 100 - alkPpm;
         const bikDose    = fmtDry(doses.alk * (taDelta / 10));
         const estPhAfter = Math.min(phV + (taDelta / 10) * 0.1, 7.8);
-        const acidDelta  = Math.max(0, estPhAfter - 7.5);
+        const acidDelta  = Math.max(0, estPhAfter - 7.6);
         const acidDose   = acidDelta >= 0.1 ? fmtLiquid(doses.ph * (acidDelta / 0.1)) : null;
         const acidNote   = acidDose
-          ? ` pH will rise — after 10 min re-test. If above 7.5, add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Auto-feed should maintain pH after that; flag to Dini if it does not.`
+          ? ` pH will rise — after 10 min re-test. If above 7.6, add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Auto-feed should maintain pH after that; flag to Dini if it does not.`
           : ` pH may rise slightly — auto-feed should handle it. Flag to Dini if pH goes above 7.6.`;
         actions.push({ st: 'warn', pri: 2, label: 'LSI too low — action', msg:
-          `${calFirst}LSI is ${lsiStr} (corrosive). TA is low. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket, add with pumps running.${acidNote}` });
+          `${calFirst}LSI is ${lsiStr} (${lowWord}). TA is low. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket, add with pumps running.${acidNote}` });
 
       } else if (taLow && phHigh) {
         const acidDose = fmtLiquid(doses.ph * ((phV - 7.5) / 0.1));
         actions.push({ st: 'warn', pri: 2, label: 'LSI too low — action', msg:
-          `${calFirst}LSI is ${lsiStr} (corrosive). TA is low but pH is high — add acid first. Add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Wait 10 min, re-test. If TA is still low after pH is in range, add baking soda at that point.` });
+          `${calFirst}LSI is ${lsiStr} (${lowWord}). TA is low but pH is high — add acid first. Add <strong>${acidDose} muriatic acid</strong> slowly with pumps running. Wait 10 min, re-test. If TA is still low after pH is in range, add baking soda at that point.` });
 
       } else if (phLow) {
         actions.push({ st: 'warn', pri: 2, label: 'LSI too low — action', msg: phCalNeeded
-          ? `LSI is ${lsiStr} (corrosive). TA is fine but pH is low (${phV.toFixed(1)}) — the controller has likely been over-feeding acid because it reads pH high. Calibrating (above) should fix that. Re-test in 1 hr; if pH is still low, disconnect the <strong>pH plug underneath the IPS controller</strong> until it recovers.`
-          : `LSI is ${lsiStr} (corrosive). TA is fine but pH is low (${phV.toFixed(1)}). Disconnect the <strong>pH plug underneath the IPS controller</strong> to pause muriatic acid feed — pH will rise naturally as chlorine is consumed. Re-test in 1 hr.` });
+          ? `LSI is ${lsiStr} (${lowWord}). TA is fine but pH is low (${phV.toFixed(1)}) — the controller has likely been over-feeding acid because it reads pH high. Calibrating (above) should fix that. Re-test in 1 hr; if pH is still low, disconnect the <strong>pH plug underneath the IPS controller</strong> until it recovers.`
+          : `LSI is ${lsiStr} (${lowWord}). TA is fine but pH is low (${phV.toFixed(1)}). Disconnect the <strong>pH plug underneath the IPS controller</strong> to pause muriatic acid feed — pH will rise naturally as chlorine is consumed. Re-test in 1 hr.` });
+
+      } else if (pool.type === 'hot' && alkPpm < 100) {
+        // pH and TA in range but LSI below 0: nudge TA to the top of its range.
+        const bikDose = fmtDry(doses.alk * ((100 - alkPpm) / 10));
+        actions.push({ st: 'warn', pri: 2, label: 'LSI below 0 — action', msg:
+          `${calFirst}LSI is ${lsiStr} (corrosive side). pH and TA are in range — raise TA toward 100 ppm to bring LSI up. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket, add with pumps running. Re-test in 1 hr.` });
 
       } else {
         const drivers = [];
@@ -361,7 +368,9 @@ function calc(poolId) {
             lsiExpectedCold = true;
           }
         } else {
-          msg = `LSI is ${lsiStr} (corrosive), but pH, TA, temp and CH (${calcium} ppm) don't explain it. Check the CH/TDS on the Lucid tab, then flag to Dini.`;
+          msg = lsi >= -0.3
+            ? `LSI is ${lsiStr}, just below 0. pH and TA are in range and TA is already at the top — no dose needed. Keep pH near 7.5 and re-check next test.`
+            : `LSI is ${lsiStr} (corrosive), but pH, TA, temp and CH (${calcium} ppm) don't explain it. Check the CH/TDS on the Lucid tab, then flag to Dini.`;
         }
         actions.push({ st: lsiExpectedCold ? 'lsi-note' : 'warn', pri: 2, label: lsiExpectedCold ? 'LSI' : 'LSI too low', msg });
         lsiNoStatus = lsiExpectedCold;
@@ -381,16 +390,34 @@ function calc(poolId) {
         const why = drivers.length
           ? drivers.join(' and ') + (drivers.length > 1 ? ' are' : ' is') + ' driving this'
           : 'the readings don\'t clearly explain this';
-        const phDrop = Math.round((phV - 7.4) * 100) / 100; // avoid 7.5 − 7.4 = 0.0999…
-        if (!phLow && phDrop >= 0.1) {
-          const acidDose = fmtLiquid(doses.ph * (phDrop / 0.1));
-          actions.push({ st: 'warn', pri: 2, label: 'LSI too high — action', msg:
-            `${calFirst}LSI is ${lsiStr} (scale risk) — ${why}. Add <strong>${acidDose} muriatic acid</strong> slowly with pumps running to bring pH toward 7.4 — pH will naturally drift back up so do not over-correct. Wait 10 min, re-test.` });
-        } else {
-          actions.push({ st: 'warn', pri: 2, label: 'LSI too high', msg:
-            `LSI is ${lsiStr} (scale risk) — ${why}. pH is already at or below 7.4 — <strong>do not add acid.</strong> No on-site fix; log and flag to Dini if sustained.` });
-        }
+        // Acid only when pH itself is above range (handled above). Acid also
+        // lowers TA, which is what keeps sending these pools corrosive.
+        actions.push({ st: 'warn', pri: 2, label: 'LSI too high', msg:
+          `LSI is ${lsiStr} (scale risk) — ${why}. pH is in range — <strong>do not add acid</strong> (it would also pull TA down). No on-site fix; log and flag to Dini if it stays above +0.3.` });
       }
+    }
+  }
+
+  // ── ALKALINITY BELOW 80 — always gets a baking soda step ──
+  if (!isNaN(alkD) && alkPpm < 80 && !phCritical && !actions.some(a => /baking soda/i.test(a.msg))) {
+    const bikDose = fmtDry(doses.alk * ((100 - alkPpm) / 10));
+    if (!isNaN(phV) && phV > 7.6) {
+      actions.push({ st: 'warn', pri: 2, label: 'Alkalinity', msg:
+        `Low (${alkPpm.toFixed(0)} ppm). pH is high, so lower pH first (see above). Once pH is back in range, pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket and add with pumps running to bring TA toward 100 ppm.` });
+    } else {
+      actions.push({ st: 'warn', pri: 2, label: 'Alkalinity', msg:
+        `Low (${alkPpm.toFixed(0)} ppm). TA is pH's buffer — keep it at 80–100. Pre-dissolve <strong>${bikDose} baking soda</strong> in a bucket and add with pumps running. Re-test in 1 hr.` });
+    }
+  }
+
+  // ── ALKALINITY SLIDING — 3 tests in a row lower ──
+  const taPrev = (typeof _poolStateParams !== 'undefined' && _poolStateParams && _poolStateParams[poolId] &&
+                  _poolStateParams[poolId].taRecent) || [];
+  if (!isNaN(alkD) && taPrev.length >= 2) {
+    const a = taPrev[taPrev.length - 2], b = taPrev[taPrev.length - 1];
+    if (a > b && b > alkPpm) {
+      actions.push({ st: 'warn', pri: 2, label: 'Alkalinity trend', msg:
+        `TA has dropped three tests in a row (${a} → ${b} → ${alkPpm.toFixed(0)} ppm). If baking soda has been going in, the controller is probably over-feeding acid — check the pH calibration and <strong>flag to Dini</strong>.` });
     }
   }
 

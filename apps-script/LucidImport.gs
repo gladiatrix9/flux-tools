@@ -91,7 +91,8 @@ function importLucidReports() {
     // Oldest first; within a visit, pools in the usual order.
     const all = sh.getRange(2, 1, n, LUCID_HEADERS.length).getValues();
     const ed = LUCID_HEADERS.indexOf('Email Date');
-    const dkey = v => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
+    const stz = ss.getSpreadsheetTimeZone();   // plain dates live in the sheet's zone
+    const dkey = v => v instanceof Date ? Utilities.formatDate(v, stz, 'yyyy-MM-dd') : String(v);
     all.sort((a, b) => {
       const d = dkey(a[0]).localeCompare(dkey(b[0]));
       if (d) return d;

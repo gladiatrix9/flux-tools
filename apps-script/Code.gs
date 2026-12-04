@@ -14,7 +14,7 @@ const SUMMARY_EMAIL  = 'hello@flux-lounge.com';
 // Bump this whenever Code.gs is redeployed — every JSON response includes
 // it, so the front end (and you, via the browser console) can confirm the
 // live deployment is actually running this version.
-const BACKEND_VERSION = '2026-11-30-lucid-email-v1';
+const BACKEND_VERSION = '2026-12-04-text-notes-v1';
 
 const POOL_LABELS = {
   'sl-hot':  'Social Lounge — Hot Soak',
@@ -161,7 +161,9 @@ function getTodayStatus() {
 // Lucid tab. Nobody types them in.
 
 function lucidChTds(ss) {
-  const tz = Session.getScriptTimeZone();
+  // Service Date cells are plain dates, stored at midnight in the
+  // spreadsheet's own time zone, so read them back in that zone.
+  const tz = ss.getSpreadsheetTimeZone();
   const sh = ss.getSheetByName('Lucid Reports');
   const out = {};
   if (!sh || sh.getLastRow() < 2) return out;
@@ -198,7 +200,36 @@ function getWeeklyParams() {
 
 function getPoolState() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-  return jsonResponse({ success: true, params: lucidChTds(ss) });
+  const params = lucidChTds(ss);
+  const ta = recentTa_(ss);
+  Object.keys(ta).forEach(pid => { (params[pid] = params[pid] || {}).taRecent = ta[pid]; });
+  return jsonResponse({ success: true, params: params });
+}
+
+// Last two alkalinity results (ppm, oldest first) per pool from earlier
+// days, so the Log tab can flag TA that keeps sliding.
+function recentTa_(ss) {
+  const sh = ss.getSheetByName('Daily Log');
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  const tz = Session.getScriptTimeZone();
+  const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x).trim().toLowerCase());
+  const n = Math.min(600, sh.getLastRow() - 1);
+  const vals = sh.getRange(sh.getLastRow() - n + 1, 1, n, h.length).getValues();
+  const iP = h.indexOf('pool id'), iA = h.indexOf('alkalinity — ppm'), iS = h.indexOf('saved at');
+  const rows = [];
+  vals.forEach(r => {
+    const ta = Number(r[iA]), pid = String(r[iP] || '');
+    if (!pid || !(ta > 0)) return;
+    const d = r[iS] instanceof Date ? r[iS] : new Date(String(r[iS]).replace(',', ''));
+    if (isNaN(d) || Utilities.formatDate(d, tz, 'yyyy-MM-dd') === today) return;
+    rows.push({ pid, ta, t: d.getTime() });
+  });
+  rows.sort((a, b) => a.t - b.t);
+  rows.forEach(x => { (out[x.pid] = out[x.pid] || []).push(x.ta); });
+  Object.keys(out).forEach(p => { out[p] = out[p].slice(-2); });
+  return out;
 }
 
 // ─── POST: SAVE DAILY LOG ────────────────────────────────────
@@ -221,6 +252,11 @@ function saveDailyLog(data) {
   // or reordering columns (e.g. "Pool ID") doesn't silently misalign data.
   const header = logSheet.getDataRange().getValues()[0].map(h => String(h).trim().toLowerCase());
   const row = new Array(header.length).fill('');
+
+  // Free text that starts with + - = or @ (e.g. "+2.1 fl oz H") would be
+  // read by Sheets as a formula and saved as #ERROR!. A leading apostrophe
+  // keeps it as plain text (the apostrophe itself isn't shown or stored).
+  const asText = v => { v = String(v || ''); return /^[=+\-@]/.test(v) ? "'" + v : v; };
 
   function setCol(names, value) {
     for (let n = 0; n < names.length; n++) {
@@ -246,8 +282,8 @@ function saveDailyLog(data) {
   setCol(['tds (ppm)'],              data.tds                 || '');
   setCol(['lsi'],                    data.lsi                 || '');
   setCol(['pool status'],            data.status              || '');
-  setCol(['recommended action'],     data.recommended_action  || '');
-  setCol(['action taken'],           data.action_taken        || '');
+  setCol(['recommended action'],     asText(data.recommended_action));
+  setCol(['action taken'],           asText(data.action_taken));
   setCol(['pool id'],                data.pool_id             || '');
   setCol(['ips ph'],                 data.ips_ph              || '');
   setCol(['ph (adjusted)'],          data.ph_adjusted         || '');
